@@ -1,0 +1,91 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Users2, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { OpportunityCard } from '../opportunities/OpportunityCard';
+import { EnquiryModal } from '../opportunities/EnquiryModal';
+import { api } from '../../services/api';
+
+export const PartnershipsSection: React.FC = () => {
+  const [partnerships, setPartnerships] = useState<any[]>([]);
+  const [selectedListing, setSelectedListing] = useState<any | null>(null);
+
+  useEffect(() => {
+    const fetchPartnerships = async () => {
+      try {
+        const res = await api.getPartnerships({ limit: 3 });
+        if (res?.success && res.data) {
+          setPartnerships(res.data);
+        }
+      } catch (err) {
+        // Fallback handled
+      }
+    };
+    fetchPartnerships();
+  }, []);
+
+  return (
+    <section className="py-24 sm:py-28 relative bg-white border-b border-slate-200">
+      <div className="max-w-[1360px] mx-auto px-6 sm:px-8 lg:px-12">
+        {/* Section Header (38-48px scale) */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E5FCC2] text-[#062329] text-xs sm:text-sm font-bold uppercase tracking-wider mb-3.5 font-heading">
+              <Users2 className="w-4 h-4 text-[#062329]" />
+              <span>STRATEGIC ALLIANCES & CAPITAL</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-[#102E32] font-heading tracking-tight leading-tight">
+              Find the Right Partner to Build Something Bigger.
+            </h2>
+            <p className="text-base sm:text-lg text-[#526268] mt-4 font-sans leading-relaxed">
+              Connect with strategic co-founders, expansion capital providers, and master operating partners
+              ready to collaborate on scalable commercial ventures across India.
+            </p>
+          </div>
+
+          <Link
+            href="/partnerships"
+            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#092C32] text-white hover:bg-[#16464A] font-extrabold text-sm sm:text-base transition-all shadow-md group shrink-0"
+          >
+            <span>Explore Partnerships</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-[#C8F36A]" />
+          </Link>
+        </div>
+
+        {/* Partnership Cards Grid (3 Columns) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {partnerships.map((item) => (
+            <OpportunityCard
+              key={item._id}
+              id={item._id}
+              type="partnership"
+              title={item.title}
+              industry={item.industry}
+              location={`${item.location?.city || 'Pan India'}, ${item.location?.state || ''}`}
+              capitalRequired={item.capitalRequired}
+              image={item.images?.[0]}
+              verified={true}
+              featured={item.featured}
+              theme="light"
+              onEnquire={() => setSelectedListing(item)}
+            />
+          ))}
+        </div>
+
+        {/* Enquiry Modal */}
+        {selectedListing && (
+          <EnquiryModal
+            isOpen={!!selectedListing}
+            onClose={() => setSelectedListing(null)}
+            listingId={selectedListing._id}
+            listingTitle={selectedListing.title}
+            listingType="PartnershipListing"
+          />
+        )}
+      </div>
+    </section>
+  );
+};
+
+export default PartnershipsSection;

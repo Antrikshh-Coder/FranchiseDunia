@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #092C32;
+  --foreground: #F8FAF7;
+  --font-sans: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+  --font-heading: var(--font-heading, 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif);
+  --font-display: var(--font-display, 'Playfair Display', Georgia, serif);
+  --font-data: var(--font-data, 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif);
+}
+
+body {
+  color: #102E32;
+  background: #F8FAF7;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  selection-background-color: #C8F36A;
+  selection-color: #062329;
+}
+
+::selection {
+  background: #C8F36A;
+  color: #062329;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #092C32;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #16464A;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #C8F36A;
+}
+
+/* Glassmorphism helpers */
+.glass-panel {
+  background: rgba(9, 44, 50, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(200, 243, 106, 0.15);
+}
+
+.glass-panel-hover {
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-panel-hover:hover {
+  background: rgba(22, 70, 74, 0.85);
+  border-color: rgba(200, 243, 106, 0.35);
+  box-shadow: 0 10px 30px -10px rgba(200, 243, 106, 0.2);
+  transform: translateY(-2px);
+}
+
+.glass-card-lime {
+  background: linear-gradient(135deg, rgba(200, 243, 106, 0.08) 0%, rgba(9, 44, 50, 0.85) 100%);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(200, 243, 106, 0.25);
+}
+
+/* Lime text gradient */
+.text-lime-gradient {
+  background: linear-gradient(135deg, #D9F995 0%, #C8F36A 60%, #9ECB4A 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gold-gradient {
+  background: linear-gradient(135deg, #D9F995 0%, #C8F36A 60%, #9ECB4A 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-silver-gradient {
+  background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 50%, #94A3B8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

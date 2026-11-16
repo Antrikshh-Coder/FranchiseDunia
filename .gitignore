@@ -11,6 +11,8 @@ out/
 build/
 dist/
 **/dist/
+.vercel
+**/.vercel
 
 # Logs
 npm-debug.log*

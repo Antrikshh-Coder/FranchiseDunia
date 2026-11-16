@@ -89,33 +89,7 @@ You can log in instantly using the demo accounts below or via the **One-Click De
 
 ---
 
-## 📡 REST API Reference Summary
 
-- `GET /api/health` — Service health & version
-- `GET /api/stats` — Platform public metrics (Opportunities, verified brands, users, cities)
-- `POST /api/auth/register` — Account registration with role selection
-- `POST /api/auth/login` — Account authentication & token generation
-- `GET /api/auth/me` — Authenticated user profile
-- `GET /api/franchises` — Filterable franchise directory (`q`, `industry`, `location`, `businessModel`, `minInvestment`, `maxInvestment`)
-- `POST /api/franchises` — Create new franchise listing (Brand / Admin)
-- `GET /api/business-sales` — Filterable business-for-sale directory
-- `POST /api/business-sales` — Create business sale listing
-- `GET /api/partnerships` — Joint venture & strategic partnership listings
-- `GET /api/events` — Upcoming exhibitions & B2B summits
-- `GET /api/brands` — Verified corporate brands registry
-- `POST /api/enquiries` — Submit direct inquiry against an opportunity
-- `GET /api/enquiries/my-sent` — Investor's sent inquiry history
-- `GET /api/enquiries/received` — Brand/seller's received inquiries
-- `PUT /api/enquiries/:id/status` — Update inquiry status (`New`, `Contacted`, `In Discussion`, `Converted`, `Closed`)
-- `POST /api/saved/toggle` — Save/unsave listing bookmark
-- `GET /api/saved/my` — Get user's saved watchlist
-- `GET /api/admin/overview` — Administrative KPIs & statistics
-- `GET /api/admin/pending` — Moderation queue of pending listings
-- `PUT /api/admin/approval/:type/:id` — Approve, reject, or request changes on listings
-- `PUT /api/admin/brand-verify/:id` — Update brand verification status
-- `GET /api/admin/users` — User management directory
-- `PUT /api/admin/users/:id/status` — Toggle user account active/suspended
-- `GET /api/admin/audit-logs` — Administrative audit history
 
 ---
 

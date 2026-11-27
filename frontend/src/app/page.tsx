@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { IntroAnimation } from '../components/intro/IntroAnimation';
@@ -29,44 +29,59 @@ export default function HomePage() {
 
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get('resetIntro') === '1') {
+      const forcePlay = urlParams.get('intro') === '1' || urlParams.get('resetIntro') === '1';
+
+      if (forcePlay) {
+        sessionStorage.removeItem(INTRO_STORAGE_KEY);
         localStorage.removeItem(INTRO_STORAGE_KEY);
       }
 
+      // Clear old permanent localStorage block if present
+      localStorage.removeItem(INTRO_STORAGE_KEY);
+
       (window as any).__resetIntro = () => {
+        sessionStorage.removeItem(INTRO_STORAGE_KEY);
         localStorage.removeItem(INTRO_STORAGE_KEY);
         window.location.reload();
       };
 
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const hasCompletedIntro = localStorage.getItem(INTRO_STORAGE_KEY) === 'true';
+      (window as any).__playIntro = () => {
+        setShowIntro(true);
+      };
 
-      if (!hasCompletedIntro && !prefersReducedMotion) {
+      // Check session storage so fresh browser sessions/tabs get the intro reveal
+      const hasCompletedThisSession = sessionStorage.getItem(INTRO_STORAGE_KEY) === 'true';
+
+      if (!hasCompletedThisSession || forcePlay) {
         setShowIntro(true);
       }
     }
   }, []);
 
-  const handleIntroComplete = () => {
+  const handleIntroComplete = useCallback(() => {
     setShowIntro(false);
     if (typeof window !== 'undefined') {
-      localStorage.setItem(INTRO_STORAGE_KEY, 'true');
+      sessionStorage.setItem(INTRO_STORAGE_KEY, 'true');
     }
-  };
+  }, []);
+
+  const handlePlayIntro = useCallback(() => {
+    setShowIntro(true);
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#F8FAF7] text-[#102E32] flex flex-col overflow-x-hidden selection:bg-[#C8F36A] selection:text-[#062329]">
-      {/* Short 3-4s Golden/Lime Reveal Intro for First Visit */}
+      {/* Golden/Lime Reveal Brand Intro */}
       {mounted && showIntro && (
-        <IntroAnimation onComplete={handleIntroComplete} />
+        <IntroAnimation onComplete={handleIntroComplete} forcePlay={true} />
       )}
 
       {/* Header & Navigation */}
       <Navbar />
 
       <main className="flex-1">
-        {/* 1. Hero Section (Split-screen Dark Teal & Lime) */}
-        <HeroSection />
+        {/* 1. Hero Section with Interactive Brand Intro Play Button */}
+        <HeroSection onPlayIntro={handlePlayIntro} />
 
         {/* 2. Quick Opportunity Category Panel (Directly Below Hero) */}
         <QuickCategoryPanel />

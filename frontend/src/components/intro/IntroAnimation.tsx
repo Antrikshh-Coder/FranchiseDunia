@@ -12,6 +12,9 @@ interface IntroAnimationProps {
 export const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete, forcePlay = false }) => {
   const [isSkipped, setIsSkipped] = useState(false);
 
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointOfLightRef = useRef<HTMLDivElement | null>(null);
@@ -28,16 +31,6 @@ export const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete, forc
   const wordmarkShimmerRef = useRef<HTMLDivElement | null>(null);
   const taglineRef = useRef<HTMLDivElement | null>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
-
-  // Check prefers-reduced-motion
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-      if (mediaQuery.matches && !forcePlay) {
-        onComplete();
-      }
-    }
-  }, [forcePlay, onComplete]);
 
   // Canvas particle starfield with subtle drift in teal/lime tones
   useEffect(() => {
@@ -124,10 +117,16 @@ export const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete, forc
               scale: 0.98,
               duration: 0.6,
               ease: 'power2.inOut',
-              onComplete: () => onComplete(),
+              onComplete: () => {
+                if (onCompleteRef.current) {
+                  onCompleteRef.current();
+                }
+              },
             });
           } else {
-            onComplete();
+            if (onCompleteRef.current) {
+              onCompleteRef.current();
+            }
           }
         },
       });
@@ -281,10 +280,16 @@ export const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete, forc
         scale: 0.98,
         duration: 0.25,
         ease: 'power2.out',
-        onComplete: () => onComplete(),
+        onComplete: () => {
+          if (onCompleteRef.current) {
+            onCompleteRef.current();
+          }
+        },
       });
     } else {
-      onComplete();
+      if (onCompleteRef.current) {
+        onCompleteRef.current();
+      }
     }
   };
 

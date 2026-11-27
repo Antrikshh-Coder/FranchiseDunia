@@ -15,7 +15,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-export const HeroSection: React.FC = () => {
+interface HeroSectionProps {
+  onPlayIntro?: () => void;
+}
+
+export const HeroSection: React.FC<HeroSectionProps> = ({ onPlayIntro }) => {
   return (
     <section className="relative min-h-[92vh] flex items-center pt-36 pb-24 lg:pt-44 lg:pb-28 overflow-hidden bg-gradient-to-b from-[#092C32] via-[#092C32] to-[#0c3840]">
       {/* Background Radial Atmosphere */}
@@ -89,14 +93,26 @@ export const HeroSection: React.FC = () => {
                 </div>
               </Link>
 
-              <a
-                href="#how-it-works"
-                className="w-14 h-14 rounded-full bg-[#16464A]/80 hover:bg-[#16464A] border border-white/15 hover:border-[#C8F36A]/60 text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-lg group"
-                title="Discover How It Works"
-                aria-label="Discover How It Works"
-              >
-                <Play className="w-5 h-5 fill-white ml-0.5 group-hover:fill-[#C8F36A] group-hover:text-[#C8F36A] transition-colors" />
-              </a>
+              {onPlayIntro ? (
+                <button
+                  type="button"
+                  onClick={onPlayIntro}
+                  className="w-14 h-14 rounded-full bg-[#16464A]/80 hover:bg-[#16464A] border border-white/15 hover:border-[#C8F36A]/60 text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-lg group cursor-pointer"
+                  title="Watch Brand Reveal Intro"
+                  aria-label="Watch Brand Reveal Intro"
+                >
+                  <Play className="w-5 h-5 fill-white ml-0.5 group-hover:fill-[#C8F36A] group-hover:text-[#C8F36A] transition-colors" />
+                </button>
+              ) : (
+                <a
+                  href="#how-it-works"
+                  className="w-14 h-14 rounded-full bg-[#16464A]/80 hover:bg-[#16464A] border border-white/15 hover:border-[#C8F36A]/60 text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-lg group"
+                  title="Discover How It Works"
+                  aria-label="Discover How It Works"
+                >
+                  <Play className="w-5 h-5 fill-white ml-0.5 group-hover:fill-[#C8F36A] group-hover:text-[#C8F36A] transition-colors" />
+                </a>
+              )}
             </motion.div>
 
             {/* Three Concise Benefits: DISCOVER • CONNECT • GROW */}

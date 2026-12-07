@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-navy-950: #071530;
+  --color-navy-900: #0b1f44;
+  --color-navy-800: #122d5e;
+  --color-royal-600: #0f4ec7;
+  --color-electric-500: #1d7afc;
+  --color-electric-400: #4da3ff;
+  --color-cyan-300: #7dd3fc;
+  --color-ice-50: #f4f8fd;
+  --color-ice-100: #e8f0fb;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: #f4f8fd;
+  color: #0b1f44;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+}
+
+.glass-dock {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(232, 240, 251, 0.82) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+}
+
+.dark-glass-card {
+  background: linear-gradient(145deg, rgba(14, 40, 88, 0.84) 0%, rgba(8, 24, 58, 0.78) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(147, 226, 255, 0.45);
+}
+
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-float-slow {
+  animation: gentle-float 5.8s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: gentle-float 6.9s ease-in-out 1.4s infinite;
+}
+
+.animate-corridor-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.animate-corridor-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes gradient-x {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes tab-fade-slide {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-halo {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes cue-bob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+.animate-gradient-x {
+  background-size: 200% 200%;
+  animation: gradient-x 8s ease infinite;
+}
+
+.animate-tab-enter {
+  animation: tab-fade-slide 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-pulse-halo {
+  animation: pulse-halo 5s ease-in-out infinite;
+}
+
+.animate-cue-bob {
+  animation: cue-bob 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-corridor-marquee,
+  .animate-gradient-x,
+  .animate-tab-enter,
+  .animate-pulse-halo,
+  .animate-cue-bob {
+    animation: none !important;
+  }
+}

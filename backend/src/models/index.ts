@@ -1,0 +1,12 @@
+export { UserModel, type PersistedRole, type IUser } from './user.model';
+export { OrganizationModel, type IOrganization } from './organization.model';
+export { OpportunityModel, type IOpportunity, type OpportunityType } from './opportunity.model';
+export { EventModel, type IEvent } from './event.model';
+export { EventRegistrationModel } from './eventRegistration.model';
+export { SavedOpportunityModel } from './savedOpportunity.model';
+export { ConnectionModel, type IConnection } from './connection.model';
+export { ConversationModel } from './conversation.model';
+export { MessageModel } from './message.model';
+export { VerificationRequestModel } from './verificationRequest.model';
+export { AdminActivityLogModel } from './adminActivityLog.model';
+export { InvestmentJurisdictionModel } from './investmentJurisdiction.model';

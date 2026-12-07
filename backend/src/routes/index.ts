@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import adminRoutes from './admin.routes';
+import authRoutes from './auth.routes';
+import connectionRoutes from './connection.routes';
+import eventRoutes from './event.routes';
+import healthRoutes from './health.routes';
+import opportunityRoutes from './opportunity.routes';
+import savedRoutes from './saved.routes';
+import verificationRoutes from './verification.routes';
+
+const apiRouter = Router();
+
+apiRouter.use('/health', healthRoutes);
+apiRouter.use('/auth', authRoutes);
+apiRouter.use('/opportunities', opportunityRoutes);
+apiRouter.use('/events', eventRoutes);
+apiRouter.use('/saved', savedRoutes);
+apiRouter.use('/', connectionRoutes);
+apiRouter.use('/verifications', verificationRoutes);
+apiRouter.use('/admin', adminRoutes);
+
+export default apiRouter;

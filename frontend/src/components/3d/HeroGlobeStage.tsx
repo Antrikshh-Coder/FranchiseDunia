@@ -35,24 +35,24 @@ class WebGLErrorBoundary extends Component<
   }
 }
 
-export function HeroGlobeStage() {
+export function HeroGlobeStage({ paused = false }: { paused?: boolean }) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [enable3D, setEnable3D] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || paused) return;
     const isDesktopOrTablet = window.innerWidth >= 768;
     const hasWebGLSupport = 'WebGLRenderingContext' in window;
     setEnable3D(isDesktopOrTablet && hasWebGLSupport);
-  }, []);
+  }, [paused]);
 
-  if (!enable3D || webglFailed) {
+  if (paused || !enable3D || webglFailed) {
     return <GlobeFallback />;
   }
 
   return (
-    <div className="relative h-[400px] w-full sm:h-[460px] lg:h-[520px] xl:h-[550px]">
+    <div className="relative h-[380px] w-full sm:h-[430px] lg:h-[465px] xl:h-[490px]">
       <WebGLErrorBoundary fallback={<GlobeFallback />}>
         <LazyEarthGlobeCanvas
           reducedMotion={prefersReducedMotion}

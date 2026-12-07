@@ -83,7 +83,7 @@ export function UpcomingEventsSection() {
               Upcoming Business Events
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-              Discover franchise expos, cross-border partnership forums, and regional growth summits. Reserve free passes directly in MongoDB.
+              Discover franchise expos, cross-border partnership forums, and regional growth summits around the world.
             </p>
           </div>
 

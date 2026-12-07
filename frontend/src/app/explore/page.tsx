@@ -190,8 +190,8 @@ function ExploreContent() {
               }`}
             >
               {usingFallback
-                ? 'Offline Fallback Preview (Backend Unavailable)'
-                : 'Live MongoDB Marketplace Feed'}
+                ? 'Illustrative Opportunity Preview'
+                : 'Global Opportunity Directory'}
             </span>
             <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
               Explore Business Opportunities

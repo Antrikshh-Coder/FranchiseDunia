@@ -138,7 +138,7 @@ export default function EventsPage() {
                 : 'bg-emerald-100 text-emerald-800'
             }`}
           >
-            {usingFallback ? 'Offline Sample Preview' : 'Live MongoDB Events & City Expos'}
+            {usingFallback ? 'Illustrative Events Preview' : 'Global Exhibitions & Business Summits'}
           </span>
           <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
             Franchise Exhibitions & Business Events

@@ -10,3 +10,4 @@ export { MessageModel } from './message.model';
 export { VerificationRequestModel } from './verificationRequest.model';
 export { AdminActivityLogModel } from './adminActivityLog.model';
 export { InvestmentJurisdictionModel } from './investmentJurisdiction.model';
+export { InquiryModel, type IInquiry, type InquiryType } from './inquiry.model';

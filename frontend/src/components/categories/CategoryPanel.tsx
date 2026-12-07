@@ -5,7 +5,7 @@ import {
   ChevronDown,
   Globe,
   Handshake,
-  Star,
+  ShieldCheck,
   Store,
   TrendingUp,
   Users,
@@ -25,48 +25,44 @@ const CATEGORY_ICONS: Record<CategoryFilterSlug, typeof Store> = {
   events: Calendar,
 };
 
-const REFERENCE_STATS = [
+const PLATFORM_HIGHLIGHTS = [
+  {
+    icon: Briefcase,
+    type: 'counter' as const,
+    target: 6,
+    suffix: ' Verticals',
+    label: 'Opportunity Categories',
+    iconClass: 'text-[#DCEBFF]',
+  },
   {
     icon: Globe,
-    target: 100,
-    suffix: '+',
-    decimals: 0,
-    label: 'Countries',
+    type: 'text' as const,
+    value: 'Global Reach',
+    label: 'Worldwide Markets',
     iconClass: 'text-[#60B8FF]',
   },
   {
     icon: Handshake,
-    target: 50,
-    suffix: 'K+',
-    decimals: 0,
+    type: 'text' as const,
+    value: 'Direct Access',
     label: 'Business Connections',
     iconClass: 'text-[#93C5FD]',
   },
   {
-    icon: Briefcase,
-    target: 10,
-    suffix: 'K+',
-    decimals: 0,
-    label: 'Opportunities',
-    iconClass: 'text-[#DCEBFF]',
-  },
-  {
-    icon: Star,
-    target: 4.8,
-    suffix: '/5',
-    decimals: 1,
-    label: 'User Rating',
+    icon: ShieldCheck,
+    type: 'text' as const,
+    value: 'Verified Model',
+    label: 'Trusted Governance',
     iconClass: 'text-[#93C5FD]',
   },
 ];
 
 export function CategoryAndStatsStrip() {
   return (
-    <div className="relative z-20 mt-4 sm:mt-6 lg:mt-2">
+    <div className="relative z-20 mt-2 sm:mt-3 lg:mt-1">
       {/* Unified Frosted Silver-Ice Horizontal Category Dock */}
       <div className="relative mx-auto max-w-[1340px] px-4 sm:px-6 lg:px-8">
-        {/* Centered Down-Chevron Scroll Cue resting on top rim */}
-        <div className="pointer-events-none absolute -top-4.5 left-1/2 z-30 -translate-x-1/2">
+        <div className="pointer-events-none absolute -top-[18px] left-1/2 z-30 -translate-x-1/2">
           <a
             href="#project-intro"
             aria-label="Scroll to platform details"
@@ -91,7 +87,7 @@ export function CategoryAndStatsStrip() {
                 <Link
                   key={category.id}
                   href={category.href}
-                  className="group relative flex flex-col items-center px-3 py-4 text-center transition-all duration-300 hover:bg-white/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-500 sm:py-4.5"
+                  className="group relative flex flex-col items-center px-3 py-3 text-center transition-all duration-300 hover:bg-white/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-500 sm:py-3.5"
                 >
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white bg-gradient-to-br from-white via-[#EFF5FD] to-[#C8DDF9] text-[#1047B8] shadow-[0_6px_14px_rgba(15,78,199,0.16),inset_0_1px_0_rgba(255,255,255,1)] transition-all duration-300 group-hover:-translate-y-1 group-hover:scale-110 group-hover:from-[#2563EB] group-hover:to-[#0F4EC7] group-hover:text-white group-hover:shadow-[0_10px_22px_rgba(29,122,252,0.38)]">
                     <Icon className="h-5 w-5 transition-transform duration-300 group-hover:rotate-3" aria-hidden="true" />
@@ -113,12 +109,12 @@ export function CategoryAndStatsStrip() {
         </div>
       </div>
 
-      {/* Curved Midnight-Navy Wave Footer Bar */}
-      <div className="relative mt-4">
+      {/* Curved Midnight-Navy Horizon Pillars Strip */}
+      <div className="relative mt-2.5">
         <svg
           viewBox="0 0 1440 36"
           preserveAspectRatio="none"
-          className="block h-5 w-full sm:h-7"
+          className="block h-4 w-full sm:h-5"
           aria-hidden="true"
         >
           <defs>
@@ -160,24 +156,24 @@ export function CategoryAndStatsStrip() {
             aria-hidden="true"
           />
 
-          <div className="relative mx-auto flex max-w-[1340px] flex-col items-start justify-between gap-5 px-4 pb-5 pt-2 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+          <div className="relative mx-auto flex max-w-[1340px] flex-col items-start justify-between gap-4 px-4 pb-4 pt-1 sm:px-6 lg:flex-row lg:items-center lg:px-8">
             <div className="grid w-full grid-cols-2 gap-5 sm:grid-cols-4 lg:w-auto lg:flex-1 lg:gap-8">
-              {REFERENCE_STATS.map((stat) => {
-                const Icon = stat.icon;
+              {PLATFORM_HIGHLIGHTS.map((item) => {
+                const Icon = item.icon;
                 return (
-                  <div key={stat.label} className="group flex items-center gap-3.5">
+                  <div key={item.label} className="group flex items-center gap-3.5">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-300/20 bg-white/[0.06] shadow-inner transition-transform duration-300 group-hover:scale-110 group-hover:border-cyan-300/50">
-                      <Icon className={`h-5 w-5 ${stat.iconClass}`} aria-hidden="true" />
+                      <Icon className={`h-5 w-5 ${item.iconClass}`} aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="font-display text-lg font-extrabold leading-none tracking-tight text-white sm:text-xl">
-                        <AnimatedCounter
-                          target={stat.target}
-                          suffix={stat.suffix}
-                          decimals={stat.decimals}
-                        />
+                      <p className="font-display text-base font-extrabold leading-none tracking-tight text-white sm:text-lg">
+                        {item.type === 'counter' ? (
+                          <AnimatedCounter target={item.target} suffix={item.suffix} />
+                        ) : (
+                          item.value
+                        )}
                       </p>
-                      <p className="mt-1 text-xs font-medium text-slate-300/95">{stat.label}</p>
+                      <p className="mt-1 text-xs font-medium text-slate-300/95">{item.label}</p>
                     </div>
                   </div>
                 );

@@ -72,7 +72,7 @@ const AUDIENCE_VIEWS: Record<
     points: [
       'Unified discovery linking expos directly to franchise and partner profiles',
       'Privacy-consented attendee lists and virtual join-link access gating',
-      'Built on Next.js, TypeScript, Express.js, MongoDB, and Three.js',
+      'Structured global participation across in-person, virtual, and hybrid summits',
     ],
   },
 };
@@ -80,11 +80,7 @@ const AUDIENCE_VIEWS: Record<
 export function ProjectIntroSection() {
   const [activeTab, setActiveTab] = useState<AudienceTab>('investors');
   const [confidentialUnlocked, setConfidentialUnlocked] = useState(false);
-  const [showHealthJson, setShowHealthJson] = useState(false);
-  const [apiPayload, setApiPayload] = useState<Record<string, unknown> | null>(null);
-  const [apiHealth, setApiHealth] = useState<'checking' | 'connected' | 'degraded' | 'offline'>(
-    'checking'
-  );
+  const [directoryLive, setDirectoryLive] = useState<'checking' | 'live' | 'preview'>('checking');
 
   useEffect(() => {
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5001/api/v1';
@@ -93,17 +89,14 @@ export function ProjectIntroSection() {
     fetch(`${baseUrl}/health`, { signal: controller.signal })
       .then((res) => res.json())
       .then((json: { success?: boolean; data?: { database?: { status?: string } } }) => {
-        setApiPayload(json as Record<string, unknown>);
         if (json?.success && json.data?.database?.status === 'connected') {
-          setApiHealth('connected');
-        } else if (json?.success) {
-          setApiHealth('degraded');
+          setDirectoryLive('live');
         } else {
-          setApiHealth('offline');
+          setDirectoryLive('preview');
         }
       })
       .catch(() => {
-        setApiHealth('offline');
+        setDirectoryLive('preview');
       });
 
     return () => controller.abort();
@@ -129,7 +122,7 @@ export function ProjectIntroSection() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Quick Global Search Strip + Live Backend Health Inspector */}
+        {/* Quick Global Search Strip */}
         <div className="mb-14 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-glass sm:p-6">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
@@ -137,45 +130,29 @@ export function ProjectIntroSection() {
                 Quick Global Opportunity Search
               </h2>
               <p className="text-xs text-slate-500">
-                Filter our demonstration catalog by keyword, opportunity category, or country.
+                Discover relevant franchises, businesses for sale, joint ventures, and exhibitions across markets.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowHealthJson((prev) => !prev)}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-ice-50 px-3.5 py-1.5 text-xs font-semibold text-navy-900 transition hover:border-electric-400"
-            >
+            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-ice-50 px-3.5 py-1.5 text-xs font-semibold text-navy-900">
               <Activity
                 className={`h-3.5 w-3.5 ${
-                  apiHealth === 'connected'
+                  directoryLive === 'live'
                     ? 'text-emerald-600'
-                    : apiHealth === 'degraded'
-                      ? 'text-amber-600'
-                      : 'text-slate-400'
+                    : directoryLive === 'checking'
+                      ? 'text-slate-400'
+                      : 'text-sky-600'
                 }`}
                 aria-hidden="true"
               />
               <span>
-                Backend API:{' '}
-                {apiHealth === 'connected'
-                  ? 'Express + MongoDB Connected'
-                  : apiHealth === 'degraded'
-                    ? 'Express Online (DB Unconnected)'
-                    : apiHealth === 'checking'
-                      ? 'Checking...'
-                      : 'Offline / Static Preview'}
+                {directoryLive === 'live'
+                  ? 'Global Directory · Active'
+                  : directoryLive === 'checking'
+                    ? 'Connecting...'
+                    : 'Illustrative Showcase Active'}
               </span>
-              <span className="text-royal-600">{showHealthJson ? 'Hide' : 'Inspect'}</span>
-            </button>
+            </span>
           </div>
-
-          {showHealthJson && (
-            <pre className="mt-3 overflow-x-auto rounded-2xl bg-navy-950 p-4 font-mono text-xs text-cyan-200">
-              {apiPayload
-                ? JSON.stringify(apiPayload, null, 2)
-                : 'Backend API unavailable on configured URL. Start backend on port 5001 to inspect live JSON telemetry.'}
-            </pre>
-          )}
 
           <HeroSearchBar />
         </div>
@@ -347,8 +324,8 @@ export function ProjectIntroSection() {
                 </div>
                 <div className="mt-4 rounded-xl border border-white/15 bg-white/5 px-3 py-2 font-mono text-[11px] text-cyan-200">
                   {confidentialUnlocked
-                    ? 'Doc Access: 60s Signed URL Granted (Sample)'
-                    : 'Public API: confidentialDocs[].storageKey stripped'}
+                    ? 'Diligence Access: Authorized Owner Sharing Enabled'
+                    : 'Diligence Protection: Private Records Shielded Publicly'}
                 </div>
               </div>
 

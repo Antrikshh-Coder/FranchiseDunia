@@ -3,7 +3,6 @@
 import gsap from 'gsap';
 import {
   ArrowRight,
-  CheckCircle2,
   Database,
   Globe,
   Layers,
@@ -17,6 +16,7 @@ import { HeroGlobeStage } from '@/components/3d/HeroGlobeStage';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { CinematicSkyline } from './CinematicSkyline';
 import { FloatingOpportunityCards } from './FloatingOpportunityCards';
+import { IntroSequence } from './IntroSequence';
 
 interface HeroSectionProps {
   children?: ReactNode;
@@ -26,9 +26,11 @@ export function HeroSection({ children }: HeroSectionProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const leftColRef = useRef<HTMLDivElement>(null);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [replayIntroTrigger, setReplayIntroTrigger] = useState(false);
+  const [introActive, setIntroActive] = useState(false);
 
   useEffect(() => {
-    if (prefersReducedMotion || !leftColRef.current) return;
+    if (prefersReducedMotion || introActive || !leftColRef.current) return;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
@@ -46,10 +48,15 @@ export function HeroSection({ children }: HeroSectionProps) {
     }, leftColRef);
 
     return () => ctx.revert();
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, introActive]);
 
   return (
-    <section className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden pt-20 sm:pt-22 lg:pt-24">
+    <section className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden pt-16 sm:pt-18 lg:pt-20">
+      <IntroSequence
+        forceOpen={replayIntroTrigger}
+        onActiveChange={setIntroActive}
+        onComplete={() => setReplayIntroTrigger(false)}
+      />
       <CinematicSkyline />
 
       {/* Main Split Hero Content centered vertically inside top waterfront stage */}
@@ -117,7 +124,7 @@ export function HeroSection({ children }: HeroSectionProps) {
           {/* Right Column: Interactive 3D Earth on Holographic Pedestal + 4 Perspective Floating Cards */}
           <div className="relative lg:col-span-7 xl:col-span-7">
             <div className="relative mx-auto max-w-[660px]">
-              <HeroGlobeStage />
+              <HeroGlobeStage paused={introActive} />
               <FloatingOpportunityCards />
             </div>
           </div>
@@ -127,15 +134,15 @@ export function HeroSection({ children }: HeroSectionProps) {
       {/* Unified Category Glass Dock & Curved Midnight-Navy Wave Bar */}
       {children}
 
-      {/* Interactive Investor & Platform Pitch Modal */}
+      {/* Interactive Investor & Platform Showcase Video Modal */}
       {videoModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="walkthrough-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/80 p-4 backdrop-blur-sm"
         >
-          <div className="relative w-full max-w-2xl rounded-3xl border border-white/20 bg-white p-6 shadow-2xl sm:p-8">
+          <div className="relative w-full max-w-3xl overflow-y-auto max-h-[92vh] rounded-3xl border border-white/20 bg-white p-5 shadow-2xl sm:p-7">
             <button
               type="button"
               onClick={() => setVideoModalOpen(false)}
@@ -151,66 +158,83 @@ export function HeroSection({ children }: HeroSectionProps) {
             </span>
             <h2
               id="walkthrough-title"
-              className="mt-3 font-display text-2xl font-bold text-navy-900"
+              className="mt-2.5 font-display text-xl font-bold text-navy-900 sm:text-2xl"
             >
-              One Organized Global Ecosystem for Business Growth
+              FranchiseDunia — Discover Opportunities. Build Your Future.
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Today, discovering franchises, businesses for sale, joint ventures, strategic
-              partnerships, capital raises, and business expos forces dealmakers across fragmented
-              portals. FranchiseDunia unifies all six verticals inside a single verifiable platform.
-            </p>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200/80 bg-ice-50 p-4">
-                <div className="flex items-center gap-2 font-display text-sm font-bold text-navy-900">
+            {/* Real Recorded Walkthrough Video Player with English Subtitles */}
+            <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-navy-950 shadow-lg">
+              <video
+                controls
+                autoPlay
+                playsInline
+                poster="/images/hero-cityscape.jpg"
+                className="aspect-video w-full"
+              >
+                <source src="/videos/franchisedunia-showcase.mp4" type="video/mp4" />
+                <track
+                  kind="captions"
+                  src="/videos/subtitles.vtt"
+                  srcLang="en"
+                  label="English"
+                  default
+                />
+              </video>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200/80 bg-ice-50 p-3.5">
+                <div className="flex items-center gap-2 font-display text-xs font-bold text-navy-900 sm:text-sm">
                   <Layers className="h-4 w-4 text-royal-600" aria-hidden="true" />
-                  Core Opportunity Verticals
+                  6 Core Opportunity Verticals
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  Franchises, Businesses for Sale (with confidential teaser mode), Joint Ventures,
-                  Strategic Partnerships, Jurisdiction-Gated Investments, and Business Events.
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Franchises, Businesses for Sale, Joint Ventures, Strategic Partnerships,
+                  Investment Opportunities, and Global Events.
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200/80 bg-ice-50 p-4">
-                <div className="flex items-center gap-2 font-display text-sm font-bold text-navy-900">
+              <div className="rounded-2xl border border-slate-200/80 bg-ice-50 p-3.5">
+                <div className="flex items-center gap-2 font-display text-xs font-bold text-navy-900 sm:text-sm">
                   <Database className="h-4 w-4 text-royal-600" aria-hidden="true" />
-                  Production Engineering Stack
+                  Enterprise Trust & Governance
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  Next.js + React + TypeScript + Tailwind CSS + Three.js/R3F paired with Node.js,
-                  Express.js REST APIs (`/api/v1`), and MongoDB.
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Organised business profiles, confidential diligence protection, and
+                  independent verification governance.
                 </p>
               </div>
             </div>
 
-            <ul className="mt-4 space-y-2 rounded-2xl bg-navy-950 p-4 text-xs text-slate-200">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-                Public discovery without login friction; authenticated networking to prevent spam.
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-                Independent administrator-reviewed verification strictly separated from paid plans.
-              </li>
-            </ul>
-
-            <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <div className="mt-5 flex flex-wrap justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setVideoModalOpen(false)}
-                className="rounded-full border border-slate-200 px-5 py-2.5 text-sm font-semibold text-navy-900 hover:bg-slate-50"
+                onClick={() => {
+                  setVideoModalOpen(false);
+                  setReplayIntroTrigger(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-royal-600/30 bg-ice-50 px-5 py-2.5 text-sm font-semibold text-royal-600 hover:bg-ice-100"
               >
-                Close
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                Replay 3D Intro
               </button>
-              <Link
-                href="/explore"
-                onClick={() => setVideoModalOpen(false)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-royal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-900"
-              >
-                Explore Marketplace
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => setVideoModalOpen(false)}
+                  className="rounded-full border border-slate-200 px-5 py-2.5 text-sm font-semibold text-navy-900 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+                <Link
+                  href="/explore"
+                  onClick={() => setVideoModalOpen(false)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-royal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-900"
+                >
+                  Explore Marketplace
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           </div>
         </div>

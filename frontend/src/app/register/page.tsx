@@ -62,7 +62,7 @@ export default function RegisterPage() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError('Unable to reach backend server. Ensure Express API is running on port 5001.');
+        setError('Registration service is temporarily unavailable. Please try again shortly.');
       }
     } finally {
       setSubmitting(false);

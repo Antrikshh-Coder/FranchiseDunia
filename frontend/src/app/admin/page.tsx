@@ -232,7 +232,7 @@ export default function AdminPage() {
                   Trust, Verification & Jurisdiction Control Center
                 </h1>
                 <p className="mt-1.5 text-sm text-sky-100/80 max-w-2xl">
-                  Every approval, rejection, and revocation updates MongoDB verification state and writes an immutable record to AdminActivityLog.
+                  Every approval, rejection, and revocation updates verification status and creates a permanent governance audit record.
                 </p>
               </div>
               <div className="flex items-center gap-3">

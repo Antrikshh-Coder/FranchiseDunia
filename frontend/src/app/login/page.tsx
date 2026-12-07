@@ -31,7 +31,7 @@ function LoginFormContent() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError('Unable to reach backend server. Ensure Express API is running on port 5001.');
+        setError('Sign-in service is temporarily unavailable. Please try again shortly.');
       }
     } finally {
       setSubmitting(false);
@@ -128,7 +128,7 @@ function LoginFormContent() {
         <div className="rounded-2xl border border-slate-200/90 bg-white/90 p-4 shadow-sm">
           <p className="flex items-center gap-1.5 text-xs font-bold text-navy-900">
             <Sparkles className="h-3.5 w-3.5 text-electric-500" aria-hidden="true" />
-            Quick Demo Accounts (Seeded in Local MongoDB)
+            Quick Evaluation Accounts (Interactive Demo)
           </p>
           <div className="mt-2.5 grid grid-cols-3 gap-2">
             <button

@@ -71,23 +71,24 @@ const CONTINENT_POLYGONS: LatLon[][] = [
 
 export interface HubCoordinate {
   name: string;
+  country: string;
   lat: number;
   lon: number;
 }
 
 export const GLOBAL_HUBS: HubCoordinate[] = [
-  { name: 'New York', lat: 40.71, lon: -74.01 },
-  { name: 'Toronto', lat: 43.65, lon: -79.38 },
-  { name: 'London', lat: 51.51, lon: -0.13 },
-  { name: 'Frankfurt', lat: 50.11, lon: 8.68 },
-  { name: 'Dubai', lat: 25.2, lon: 55.27 },
-  { name: 'Mumbai', lat: 19.07, lon: 72.88 },
-  { name: 'Singapore', lat: 1.35, lon: 103.82 },
-  { name: 'Tokyo', lat: 35.68, lon: 139.69 },
-  { name: 'Sydney', lat: -33.87, lon: 151.21 },
-  { name: 'São Paulo', lat: -23.55, lon: -46.63 },
-  { name: 'Johannesburg', lat: -26.2, lon: 28.04 },
-  { name: 'Nairobi', lat: -1.29, lon: 36.82 },
+  { name: 'New York', country: 'United States', lat: 40.71, lon: -74.01 },
+  { name: 'Toronto', country: 'Canada', lat: 43.65, lon: -79.38 },
+  { name: 'London', country: 'United Kingdom', lat: 51.51, lon: -0.13 },
+  { name: 'Frankfurt', country: 'Germany', lat: 50.11, lon: 8.68 },
+  { name: 'Dubai', country: 'United Arab Emirates', lat: 25.2, lon: 55.27 },
+  { name: 'Mumbai', country: 'India', lat: 19.07, lon: 72.88 },
+  { name: 'Singapore', country: 'Singapore', lat: 1.35, lon: 103.82 },
+  { name: 'Tokyo', country: 'Japan', lat: 35.68, lon: 139.69 },
+  { name: 'Sydney', country: 'Australia', lat: -33.87, lon: 151.21 },
+  { name: 'São Paulo', country: 'Brazil', lat: -23.55, lon: -46.63 },
+  { name: 'Johannesburg', country: 'South Africa', lat: -26.2, lon: 28.04 },
+  { name: 'Nairobi', country: 'Kenya', lat: -1.29, lon: 36.82 },
 ];
 
 export function latLonToVector3(lat: number, lon: number, radius: number): THREE.Vector3 {
@@ -227,4 +228,37 @@ export function createProceduralEarthTextures(): {
   emissiveMap.needsUpdate = true;
 
   return { diffuseMap, emissiveMap };
+}
+
+export function createProceduralCloudTexture(): THREE.CanvasTexture {
+  const width = 512;
+  const height = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.clearRect(0, 0, width, height);
+    // Subtle deterministic atmospheric cloud wisps
+    for (let i = 0; i < 48; i++) {
+      const cx = ((i * 73 + 29) % width);
+      const cy = 24 + ((i * 41) % (height - 48));
+      const rx = 26 + ((i * 19) % 44);
+      const ry = 7 + ((i * 11) % 14);
+      const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
+      grad.addColorStop(0, 'rgba(224, 244, 255, 0.22)');
+      grad.addColorStop(0.55, 'rgba(186, 230, 253, 0.08)');
+      grad.addColorStop(1, 'rgba(224, 244, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, (i % 5) * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const cloudMap = new THREE.CanvasTexture(canvas);
+  cloudMap.colorSpace = THREE.SRGBColorSpace;
+  cloudMap.needsUpdate = true;
+  return cloudMap;
 }

@@ -95,7 +95,7 @@ export function FeaturedOpportunitiesSection() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-3 py-1 text-xs font-semibold text-royal-600">
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
-              {liveItems ? 'Live MongoDB Opportunity Feed' : 'Marketplace Preview Dataset'}
+              {liveItems ? 'Featured Marketplace Opportunities' : 'Illustrative Opportunity Preview'}
             </span>
             <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-navy-900 sm:text-4xl">
               Featured Opportunities
@@ -140,7 +140,7 @@ export function FeaturedOpportunitiesSection() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100">
-                        {card.isSampleSeed ? 'Sample Seed' : 'Unverified'}
+                        {card.isSampleSeed ? 'Illustrative' : 'Unverified'}
                       </span>
                     )}
                   </div>
@@ -166,7 +166,7 @@ export function FeaturedOpportunitiesSection() {
                   </p>
                   <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
                     <span className="text-xs font-medium text-slate-500">
-                      {card.isSampleSeed ? 'Sample Listing' : 'Live Opportunity'}
+                      {card.isSampleSeed ? 'Sample Concept' : 'Active Opportunity'}
                     </span>
                     <Link
                       href={card.href}

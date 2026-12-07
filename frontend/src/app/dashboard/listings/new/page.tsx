@@ -235,7 +235,7 @@ export default function NewOpportunityPage() {
                 </div>
                 <h2 className="text-2xl font-bold text-[#0f2650]">Opportunity Published</h2>
                 <p className="text-sm text-slate-600 max-w-md mx-auto">
-                  Your opportunity is now live in MongoDB and discoverable in Explore. You can submit verification credentials from your Dashboard.
+                  Your opportunity is now published and discoverable in the global marketplace. You can submit verification credentials from your Workspace.
                 </p>
                 <div className="pt-2 flex flex-wrap justify-center gap-3">
                   <Link
@@ -624,7 +624,7 @@ export default function NewOpportunityPage() {
                     className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#1c59df] to-[#0d3b9e] text-white text-sm font-semibold shadow-md hover:opacity-95 disabled:opacity-50"
                   >
                     {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {submitting ? 'Publishing to MongoDB...' : 'Publish Opportunity'}
+                    {submitting ? 'Publishing Opportunity...' : 'Publish Opportunity'}
                   </button>
                 </div>
               </form>

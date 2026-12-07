@@ -211,7 +211,7 @@ export default function DashboardPage() {
       if (err instanceof ApiClientError) {
         setErrorBanner(err.message);
       } else {
-        setErrorBanner('Could not load all workspace records. Check that the backend API is running.');
+        setErrorBanner('Could not load all workspace records right now. Please refresh shortly.');
       }
     } finally {
       setLoadingData(false);
@@ -533,7 +533,7 @@ export default function DashboardPage() {
           {loadingData ? (
             <div className="mt-8 bg-white rounded-3xl border border-slate-200 p-12 flex items-center justify-center text-slate-500 text-sm gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-[#1c59df]" />
-              Syncing live records from MongoDB...
+              Loading your FranchiseDunia workspace...
             </div>
           ) : (
             <div className="mt-6 space-y-6">

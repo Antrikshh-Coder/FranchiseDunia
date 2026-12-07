@@ -213,7 +213,7 @@ export default function OpportunityDetailPage() {
                 Opportunity Not Found
               </h1>
               <p className="mt-2 text-sm text-slate-600">
-                This listing may be unpublished or the backend API may be offline.
+                This opportunity may no longer be available or is currently unavailable.
               </p>
             </div>
           ) : (

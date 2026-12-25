@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
+  Archive,
   Bookmark,
   Building2,
   Calendar,
@@ -13,6 +15,9 @@ import {
   Loader2,
   LogOut,
   MessageSquare,
+  Pause,
+  Pencil,
+  Play,
   Plus,
   Send,
   ShieldAlert,
@@ -25,6 +30,7 @@ import {
 import { Navbar } from '@/components/navigation/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { DemoBadge } from '@/components/ui/DemoBadge';
+import { Dialog } from '@/components/ui/Dialog';
 import { FilterPills } from '@/components/ui/FilterPills';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
@@ -33,6 +39,11 @@ import { ApiClientError, apiFetch } from '@/lib/api';
 import { downloadIcs } from '@/lib/calendar';
 import { formatFinancialRange, formatOpportunityTypeLabel } from '@/lib/formatters';
 import { PUBLICATION_STATUS, displayTitle, isDemoRecord } from '@/lib/listings';
+import {
+  formatSprintApiError,
+  updateOpportunityStatus,
+  type OwnerListingActionStatus,
+} from '@/lib/sprintApi';
 
 type DashboardTab =
   | 'overview'
@@ -58,6 +69,7 @@ interface OpportunityItem {
   status: string;
   verificationStatus: string;
   confidentialMode?: boolean;
+  moderationReason?: string | null;
   isSampleSeed?: boolean;
   createdAt?: string;
 }
@@ -219,6 +231,8 @@ export default function DashboardPage() {
   const [verifNotes, setVerifNotes] = useState('');
   const [submittingVerif, setSubmittingVerif] = useState(false);
   const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [listingActionId, setListingActionId] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<OpportunityItem | null>(null);
 
   const loadWorkspaceData = useCallback(async () => {
     if (!user) return;
@@ -308,6 +322,32 @@ export default function DashboardPage() {
       void loadMessages(selectedConversationId);
     }
   }, [selectedConversationId, activeTab, loadMessages]);
+
+  const handleListingStatusChange = async (
+    item: OpportunityItem,
+    nextStatus: OwnerListingActionStatus,
+  ) => {
+    setListingActionId(item._id);
+    setErrorBanner(null);
+    try {
+      await updateOpportunityStatus(item._id, nextStatus, token);
+      const actionLabel =
+        nextStatus === 'paused'
+          ? 'Listing paused.'
+          : nextStatus === 'published'
+            ? 'Listing resumed and live.'
+            : 'Listing archived.';
+      toast.success(actionLabel);
+      setArchiveTarget(null);
+      await loadWorkspaceData();
+    } catch (err) {
+      const message = formatSprintApiError(err, 'Could not update listing status.');
+      setErrorBanner(message);
+      toast.error(message);
+    } finally {
+      setListingActionId(null);
+    }
+  };
 
   const handleConnectionDecision = async (
     connectionId: string,
@@ -441,7 +481,53 @@ export default function DashboardPage() {
             </div>
           </div>
         </main>
-        <Footer />
+        <Dialog
+        open={Boolean(archiveTarget)}
+        onClose={() => {
+          if (!listingActionId) setArchiveTarget(null);
+        }}
+        title="Archive listing?"
+        description="This listing will leave the marketplace and can no longer be edited."
+        busy={Boolean(archiveTarget && listingActionId === archiveTarget._id)}
+      >
+        {archiveTarget && (
+          <div className="space-y-5">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-semibold text-navy-900">
+                {displayTitle(archiveTarget.title)}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                {formatOpportunityTypeLabel(archiveTarget.opportunityType)} ·{' '}
+                {archiveTarget.city ? `${archiveTarget.city}, ` : ''}
+                {archiveTarget.country}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                disabled={listingActionId === archiveTarget._id}
+                onClick={() => setArchiveTarget(null)}
+                className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-navy-900 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={listingActionId === archiveTarget._id}
+                onClick={() => void handleListingStatusChange(archiveTarget, 'archived')}
+                className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {listingActionId === archiveTarget._id && (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                )}
+                Archive listing
+              </button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+
+      <Footer />
       </div>
     );
   }
@@ -748,26 +834,107 @@ export default function DashboardPage() {
                               </div>
                               <h3 className="text-lg font-bold text-[#0f2650]">{displayTitle(item.title)}</h3>
                               <p className="mt-1 text-sm text-slate-600 line-clamp-2">{item.summary}</p>
+                              {item.moderationReason && (
+                                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                                  <div className="flex items-start gap-2">
+                                    <AlertTriangle
+                                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                                      aria-hidden="true"
+                                    />
+                                    <div>
+                                      <p className="font-semibold">Moderation note</p>
+                                      <p className="mt-0.5 text-sm">{item.moderationReason}</p>
+                                      {item.status !== 'archived' && (
+                                        <Link
+                                          href={`/dashboard/listings/${item._id}/edit`}
+                                          className="mt-1.5 inline-block text-xs font-semibold text-navy-900 underline"
+                                        >
+                                          Edit and resubmit
+                                        </Link>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
                             </div>
 
-                            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                              <div>
-                                <span className="font-semibold text-slate-800">
-                                  {formatFinancialRange(item.financialMinMinor, item.financialMaxMinor, item.currency)}
-                                </span>
-                                <span className="mx-2">·</span>
-                                <span>
-                                  {item.city ? `${item.city}, ` : ''}
-                                  {item.country}
-                                </span>
+                            <div className="space-y-3 border-t border-slate-100 pt-3">
+                              <div className="flex items-center justify-between text-xs text-slate-500">
+                                <div>
+                                  <span className="font-semibold text-slate-800">
+                                    {formatFinancialRange(item.financialMinMinor, item.financialMaxMinor, item.currency)}
+                                  </span>
+                                  <span className="mx-2">·</span>
+                                  <span>
+                                    {item.city ? `${item.city}, ` : ''}
+                                    {item.country}
+                                  </span>
+                                </div>
+                                {item.status === 'published' && (
+                                  <Link
+                                    href={`/opportunities/${item.slug}`}
+                                    className="font-semibold text-[#1c59df] hover:underline"
+                                  >
+                                    View →
+                                  </Link>
+                                )}
                               </div>
-                              {item.status === 'published' && (
-                                <Link
-                                  href={`/opportunities/${item.slug}`}
-                                  className="font-semibold text-[#1c59df] hover:underline"
-                                >
-                                  View →
-                                </Link>
+
+                              {item.status !== 'archived' && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Link
+                                    href={`/dashboard/listings/${item._id}/edit`}
+                                    aria-disabled={listingActionId === item._id}
+                                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-navy-900 transition hover:border-slate-400 ${
+                                      listingActionId === item._id ? 'pointer-events-none opacity-50' : ''
+                                    }`}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Edit
+                                  </Link>
+
+                                  {item.status === 'published' && (
+                                    <button
+                                      type="button"
+                                      disabled={listingActionId === item._id}
+                                      onClick={() => void handleListingStatusChange(item, 'paused')}
+                                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3.5 py-1.5 text-xs font-semibold text-sky-900 transition hover:border-sky-300 disabled:opacity-50"
+                                    >
+                                      {listingActionId === item._id ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                      ) : (
+                                        <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                                      )}
+                                      Pause
+                                    </button>
+                                  )}
+
+                                  {item.status === 'paused' && (
+                                    <button
+                                      type="button"
+                                      disabled={listingActionId === item._id}
+                                      onClick={() => void handleListingStatusChange(item, 'published')}
+                                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 disabled:opacity-50"
+                                    >
+                                      {listingActionId === item._id ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                      ) : (
+                                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                                      )}
+                                      Resume
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    disabled={listingActionId === item._id}
+                                    onClick={() => setArchiveTarget(item)}
+                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-800 transition hover:border-rose-300 disabled:opacity-50"
+                                  >
+                                    <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Archive
+                                  </button>
+                                </div>
                               )}
                             </div>
                           </div>
@@ -1336,6 +1503,52 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
+
+      <Dialog
+        open={Boolean(archiveTarget)}
+        onClose={() => {
+          if (!listingActionId) setArchiveTarget(null);
+        }}
+        title="Archive listing?"
+        description="This listing will leave the marketplace and can no longer be edited."
+        busy={Boolean(archiveTarget && listingActionId === archiveTarget._id)}
+      >
+        {archiveTarget && (
+          <div className="space-y-5">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-semibold text-navy-900">
+                {displayTitle(archiveTarget.title)}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                {formatOpportunityTypeLabel(archiveTarget.opportunityType)} ·{' '}
+                {archiveTarget.city ? `${archiveTarget.city}, ` : ''}
+                {archiveTarget.country}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                disabled={listingActionId === archiveTarget._id}
+                onClick={() => setArchiveTarget(null)}
+                className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-navy-900 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={listingActionId === archiveTarget._id}
+                onClick={() => void handleListingStatusChange(archiveTarget, 'archived')}
+                className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {listingActionId === archiveTarget._id && (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                )}
+                Archive listing
+              </button>
+            </div>
+          </div>
+        )}
+      </Dialog>
 
       <Footer />
     </div>

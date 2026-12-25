@@ -158,7 +158,7 @@ export function Footer() {
                 </Link>
               </li>
             </ul>
-            <p className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-slate-300/90">
+            <p className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3 text-sm leading-relaxed text-slate-300/90">
               Disclaimer: FranchiseDunia is an informational discovery platform, not a registered
               broker-dealer or financial advisor. Independent legal and financial due diligence is
               required before entering any business transaction.

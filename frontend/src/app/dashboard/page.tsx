@@ -6,7 +6,7 @@ import {
   Bookmark,
   Building2,
   Calendar,
-  CheckCircle2,
+  CalendarPlus,
   FileCheck2,
   Inbox,
   LayoutGrid,
@@ -24,9 +24,15 @@ import {
 } from 'lucide-react';
 import { Navbar } from '@/components/navigation/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import { DemoBadge } from '@/components/ui/DemoBadge';
+import { FilterPills } from '@/components/ui/FilterPills';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 import { ApiClientError, apiFetch } from '@/lib/api';
+import { downloadIcs } from '@/lib/calendar';
 import { formatFinancialRange, formatOpportunityTypeLabel } from '@/lib/formatters';
+import { PUBLICATION_STATUS, displayTitle, isDemoRecord } from '@/lib/listings';
 
 type DashboardTab =
   | 'overview'
@@ -64,6 +70,8 @@ interface SavedEventItem {
   country: string;
   format: string;
   startAt: string;
+  endAt?: string;
+  venueName?: string;
   ticketingType: string;
 }
 
@@ -88,6 +96,7 @@ interface PopulatedOpportunityRef {
   slug: string;
   title: string;
   opportunityType: string;
+  confidentialMode?: boolean;
 }
 
 interface ConnectionItem {
@@ -130,6 +139,43 @@ interface VerificationRequestItem {
   createdAt: string;
 }
 
+/** Matches the `status` enum in backend/src/models/connection.model.ts. */
+const CONNECTION_STATUSES: Record<string, { label: string; className: string }> = {
+  pending: { label: 'Pending', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  accepted: { label: 'Accepted', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  declined: { label: 'Declined', className: 'bg-rose-50 text-rose-700 border-rose-200' },
+};
+
+function ConnectionStatusBadge({ status }: { status: string }) {
+  const config = CONNECTION_STATUSES[status];
+  return (
+    <span
+      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${
+        config?.className ?? 'bg-slate-100 text-slate-700 border-slate-200'
+      }`}
+    >
+      {config?.label ?? status}
+    </span>
+  );
+}
+
+/** "All" plus every status that has at least one record. */
+function buildStatusOptions(
+  items: Array<{ status: string }>,
+  labels: Record<string, { label: string }>,
+) {
+  return [
+    { value: 'all', label: 'All', count: items.length },
+    ...Object.entries(labels)
+      .map(([value, { label }]) => ({
+        value,
+        label,
+        count: items.filter((item) => item.status === value).length,
+      }))
+      .filter((option) => option.count > 0),
+  ];
+}
+
 const VERIFICATION_BADGE_MAP: Record<string, string> = {
   verified: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   pending: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -142,10 +188,13 @@ const VERIFICATION_BADGE_MAP: Record<string, string> = {
 
 export default function DashboardPage() {
   const { user, organizations, token, loading: authLoading, logout } = useAuth();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [loadingData, setLoadingData] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [listingFilter, setListingFilter] = useState('all');
+  const [incomingFilter, setIncomingFilter] = useState('all');
+  const [outgoingFilter, setOutgoingFilter] = useState('all');
 
   const [myListings, setMyListings] = useState<OpportunityItem[]>([]);
   const [savedOpportunities, setSavedOpportunities] = useState<OpportunityItem[]>([]);
@@ -267,7 +316,6 @@ export default function DashboardPage() {
   ) => {
     setRespondingId(connectionId);
     setErrorBanner(null);
-    setActionSuccess(null);
     try {
       const res = await apiFetch<{ connection: ConnectionItem; conversationId?: string }>(
         `/connections/${connectionId}/respond`,
@@ -277,7 +325,7 @@ export default function DashboardPage() {
           body: JSON.stringify({ decision, grantConfidentialAccess }),
         },
       );
-      setActionSuccess(
+      toast.success(
         decision === 'accept'
           ? 'Connection accepted and conversation thread ready.'
           : 'Connection request declined.',
@@ -325,7 +373,6 @@ export default function DashboardPage() {
     }
     setSubmittingVerif(true);
     setErrorBanner(null);
-    setActionSuccess(null);
     try {
       await apiFetch<{ verificationRequest: VerificationRequestItem }>('/verifications', {
         method: 'POST',
@@ -340,7 +387,7 @@ export default function DashboardPage() {
           supportingNotes: verifNotes.trim() || undefined,
         }),
       });
-      setActionSuccess('Verification dossier submitted to the FranchiseDunia review queue.');
+      toast.success('Verification dossier submitted to the FranchiseDunia review queue.');
       setVerifRegNumber('');
       setVerifNotes('');
       await loadWorkspaceData();
@@ -414,6 +461,12 @@ export default function DashboardPage() {
     { id: 'verification', label: 'Verification', icon: ShieldCheck, count: verifications.length },
   ];
 
+  const byStatus = <T extends { status: string }>(items: T[], filter: string) =>
+    filter === 'all' ? items : items.filter((item) => item.status === filter);
+  const visibleListings = byStatus(myListings, listingFilter);
+  const visibleIncoming = byStatus(incomingConnections, incomingFilter);
+  const visibleOutgoing = byStatus(outgoingConnections, outgoingFilter);
+
   const pendingIncomingCount = incomingConnections.filter((c) => c.status === 'pending').length;
 
   return (
@@ -475,21 +528,6 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setErrorBanner(null)}
-                className="text-xs font-semibold underline"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-          {actionSuccess && (
-            <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-4">
-              <span className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                {actionSuccess}
-              </span>
-              <button
-                type="button"
-                onClick={() => setActionSuccess(null)}
                 className="text-xs font-semibold underline"
               >
                 Dismiss
@@ -624,7 +662,7 @@ export default function DashboardPage() {
                               className="rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
                             >
                               <div>
-                                <div className="font-semibold text-slate-900">{org.name}</div>
+                                <div className="font-semibold text-slate-900">{displayTitle(org.name)}</div>
                                 <div className="text-xs text-slate-500 capitalize">
                                   {org.entityType.replace(/_/g, ' ')} · /{org.slug}
                                 </div>
@@ -650,9 +688,9 @@ export default function DashboardPage() {
                 <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                     <div>
-                      <h2 className="text-xl font-bold text-[#0f2650]">My Published & Draft Opportunities</h2>
+                      <h2 className="text-xl font-bold text-[#0f2650]">My Opportunities</h2>
                       <p className="text-sm text-slate-500">
-                        Verification requires submitting legal documentation separately from publication.
+                        Only listings marked Live are visible to the public. Verification is a separate review of your legal documents.
                       </p>
                     </div>
                     <Link
@@ -675,49 +713,66 @@ export default function DashboardPage() {
                       </Link>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {myListings.map((item) => (
-                        <div
-                          key={item._id}
-                          className="rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-4 hover:border-blue-300 transition"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                              <span className="text-xs font-semibold uppercase tracking-wider text-[#1c59df]">
-                                {formatOpportunityTypeLabel(item.opportunityType)} · {item.sector}
-                              </span>
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${
-                                  VERIFICATION_BADGE_MAP[item.verificationStatus] || VERIFICATION_BADGE_MAP.unverified
-                                }`}
-                              >
-                                {item.verificationStatus.replace(/_/g, ' ')}
-                              </span>
-                            </div>
-                            <h3 className="text-lg font-bold text-[#0f2650]">{item.title}</h3>
-                            <p className="mt-1 text-sm text-slate-600 line-clamp-2">{item.summary}</p>
-                          </div>
-
-                          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <div className="space-y-5">
+                      <FilterPills
+                        label="Filter listings by status"
+                        options={buildStatusOptions(myListings, PUBLICATION_STATUS)}
+                        value={listingFilter}
+                        onChange={setListingFilter}
+                      />
+                      {visibleListings.length === 0 && (
+                        <p className="text-sm text-slate-500">No listings have this status.</p>
+                      )}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {visibleListings.map((item) => (
+                          <div
+                            key={item._id}
+                            className="rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-4 hover:border-blue-300 transition"
+                          >
                             <div>
-                              <span className="font-semibold text-slate-800">
-                                {formatFinancialRange(item.financialMinMinor, item.financialMaxMinor, item.currency)}
-                              </span>
-                              <span className="mx-2">·</span>
-                              <span>
-                                {item.city ? `${item.city}, ` : ''}
-                                {item.country}
-                              </span>
+                              <div className="flex items-center justify-between gap-2 mb-2">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-[#1c59df]">
+                                  {formatOpportunityTypeLabel(item.opportunityType)} · {item.sector}
+                                </span>
+                                <StatusBadge status={item.status} />
+                              </div>
+                              <div className="mb-2 flex flex-wrap items-center gap-2">
+                                {isDemoRecord(item) && <DemoBadge />}
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${
+                                    VERIFICATION_BADGE_MAP[item.verificationStatus] || VERIFICATION_BADGE_MAP.unverified
+                                  }`}
+                                >
+                                  {item.verificationStatus.replace(/_/g, ' ')}
+                                </span>
+                              </div>
+                              <h3 className="text-lg font-bold text-[#0f2650]">{displayTitle(item.title)}</h3>
+                              <p className="mt-1 text-sm text-slate-600 line-clamp-2">{item.summary}</p>
                             </div>
-                            <Link
-                              href={`/opportunities/${item.slug}`}
-                              className="font-semibold text-[#1c59df] hover:underline"
-                            >
-                              View →
-                            </Link>
+
+                            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                              <div>
+                                <span className="font-semibold text-slate-800">
+                                  {formatFinancialRange(item.financialMinMinor, item.financialMaxMinor, item.currency)}
+                                </span>
+                                <span className="mx-2">·</span>
+                                <span>
+                                  {item.city ? `${item.city}, ` : ''}
+                                  {item.country}
+                                </span>
+                              </div>
+                              {item.status === 'published' && (
+                                <Link
+                                  href={`/opportunities/${item.slug}`}
+                                  className="font-semibold text-[#1c59df] hover:underline"
+                                >
+                                  View →
+                                </Link>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -747,7 +802,7 @@ export default function DashboardPage() {
                             <div className="text-xs font-semibold text-[#1c59df] uppercase">
                               {formatOpportunityTypeLabel(opp.opportunityType)}
                             </div>
-                            <div className="font-bold text-slate-900 mt-0.5">{opp.title}</div>
+                            <div className="font-bold text-slate-900 mt-0.5">{displayTitle(opp.title)}</div>
                             <div className="text-xs text-slate-500 mt-1">
                               {formatFinancialRange(opp.financialMinMinor, opp.financialMaxMinor, opp.currency)} · {opp.country}
                             </div>
@@ -772,10 +827,10 @@ export default function DashboardPage() {
                         {savedEvents.map((evt) => (
                           <Link
                             key={evt._id}
-                            href="/events"
+                            href={`/events?event=${encodeURIComponent(evt.slug)}`}
                             className="block rounded-2xl border border-slate-200 p-4 hover:border-blue-300 transition"
                           >
-                            <div className="font-bold text-slate-900">{evt.title}</div>
+                            <div className="font-bold text-slate-900">{displayTitle(evt.title)}</div>
                             <div className="text-xs text-slate-500 mt-1">
                               {evt.city}, {evt.country} · {new Date(evt.startAt).toLocaleDateString()}
                             </div>
@@ -790,14 +845,23 @@ export default function DashboardPage() {
               {/* EVENT PASSES TAB */}
               {activeTab === 'events' && (
                 <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-                  <div className="flex items-center justify-between mb-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                     <div>
                       <h2 className="text-xl font-bold text-[#0f2650]">Confirmed Event Registrations & Passes</h2>
                       <p className="text-sm text-slate-500">Present your pass code at in-person check-in or virtual lobby.</p>
                     </div>
-                    <Link href="/events" className="text-sm font-semibold text-[#1c59df] hover:underline">
-                      Browse All Events →
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <Link href="/events" className="text-sm font-semibold text-[#1c59df] hover:underline">
+                        Browse All Events →
+                      </Link>
+                      <Link
+                        href="/dashboard/events/new"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1c59df] text-white text-sm font-semibold hover:bg-[#1447b8] transition"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Submit an Event
+                      </Link>
+                    </div>
                   </div>
 
                   {registrations.length === 0 ? (
@@ -826,7 +890,7 @@ export default function DashboardPage() {
                               </span>
                             </div>
                             <h3 className="mt-3 text-lg font-bold text-[#0f2650]">
-                              {reg.eventId?.title || 'FranchiseDunia Event Pass'}
+                              {reg.eventId ? displayTitle(reg.eventId.title) : 'FranchiseDunia Event Pass'}
                             </h3>
                             {reg.eventId && (
                               <div className="mt-1.5 text-xs text-slate-600 flex items-center gap-2">
@@ -835,6 +899,23 @@ export default function DashboardPage() {
                               </div>
                             )}
                           </div>
+                          {reg.eventId && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (reg.eventId) {
+                                  downloadIcs({
+                                    ...reg.eventId,
+                                    title: displayTitle(reg.eventId.title),
+                                  });
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 self-start rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              <CalendarPlus className="w-3.5 h-3.5" />
+                              Add to calendar
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -855,7 +936,16 @@ export default function DashboardPage() {
                       <p className="text-sm text-slate-500">No incoming connection requests yet.</p>
                     ) : (
                       <div className="space-y-4">
-                        {incomingConnections.map((conn) => (
+                        <FilterPills
+                          label="Filter incoming requests by status"
+                          options={buildStatusOptions(incomingConnections, CONNECTION_STATUSES)}
+                          value={incomingFilter}
+                          onChange={setIncomingFilter}
+                        />
+                        {visibleIncoming.length === 0 && (
+                          <p className="text-sm text-slate-500">No requests have this status.</p>
+                        )}
+                        {visibleIncoming.map((conn) => (
                           <div key={conn._id} className="rounded-2xl border border-slate-200 p-4 space-y-3">
                             <div className="flex items-start justify-between gap-2">
                               <div>
@@ -866,14 +956,12 @@ export default function DashboardPage() {
                                   {conn.senderId?.headline || conn.senderId?.email || 'Member'}
                                 </div>
                               </div>
-                              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 capitalize">
-                                {conn.status}
-                              </span>
+                              <ConnectionStatusBadge status={conn.status} />
                             </div>
 
                             {conn.opportunityId && (
                               <div className="text-xs font-medium text-[#1c59df]">
-                                Regarding: {conn.opportunityId.title}
+                                Regarding: {displayTitle(conn.opportunityId.title)}
                               </div>
                             )}
                             <p className="text-sm text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-100">
@@ -885,11 +973,21 @@ export default function DashboardPage() {
                                 <button
                                   type="button"
                                   disabled={respondingId === conn._id}
-                                  onClick={() => void handleConnectionDecision(conn._id, 'accept', true)}
+                                  onClick={() => void handleConnectionDecision(conn._id, 'accept', false)}
                                   className="px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
                                 >
                                   Accept & Open Chat
                                 </button>
+                                {conn.opportunityId?.confidentialMode && (
+                                  <button
+                                    type="button"
+                                    disabled={respondingId === conn._id}
+                                    onClick={() => void handleConnectionDecision(conn._id, 'accept', true)}
+                                    className="px-4 py-2 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:border-emerald-500 disabled:opacity-50"
+                                  >
+                                    Accept & Share Confidential Details
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   disabled={respondingId === conn._id}
@@ -918,22 +1016,29 @@ export default function DashboardPage() {
                       </p>
                     ) : (
                       <div className="space-y-4">
-                        {outgoingConnections.map((conn) => (
+                        <FilterPills
+                          label="Filter outgoing requests by status"
+                          options={buildStatusOptions(outgoingConnections, CONNECTION_STATUSES)}
+                          value={outgoingFilter}
+                          onChange={setOutgoingFilter}
+                        />
+                        {visibleOutgoing.length === 0 && (
+                          <p className="text-sm text-slate-500">No requests have this status.</p>
+                        )}
+                        {visibleOutgoing.map((conn) => (
                           <div key={conn._id} className="rounded-2xl border border-slate-200 p-4 space-y-2">
                             <div className="flex items-center justify-between">
                               <div className="font-bold text-slate-900">
                                 To: {conn.recipientId?.fullName || 'Listing Owner'}
                               </div>
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 capitalize">
-                                {conn.status}
-                              </span>
+                              <ConnectionStatusBadge status={conn.status} />
                             </div>
                             {conn.opportunityId && (
                               <Link
                                 href={`/opportunities/${conn.opportunityId.slug}`}
                                 className="block text-xs font-semibold text-[#1c59df] hover:underline"
                               >
-                                {conn.opportunityId.title}
+                                {displayTitle(conn.opportunityId.title)}
                               </Link>
                             )}
                             <p className="text-sm text-slate-600">{conn.introMessage}</p>
@@ -978,7 +1083,7 @@ export default function DashboardPage() {
                               {otherParticipants || 'Direct Deal Thread'}
                             </div>
                             {conv.opportunityId && (
-                              <div className="text-xs text-[#1c59df] truncate">{conv.opportunityId.title}</div>
+                              <div className="text-xs text-[#1c59df] truncate">{displayTitle(conv.opportunityId.title)}</div>
                             )}
                             {conv.lastMessagePreview && (
                               <div className="text-xs text-slate-500 truncate mt-1">{conv.lastMessagePreview}</div>
@@ -1025,7 +1130,7 @@ export default function DashboardPage() {
                                   >
                                     <div>{msg.body}</div>
                                     <div
-                                      className={`mt-1 text-[11px] ${
+                                      className={`mt-1 text-xs ${
                                         isMine ? 'text-sky-100' : 'text-slate-400'
                                       }`}
                                     >
@@ -1105,12 +1210,12 @@ export default function DashboardPage() {
                             {verifTargetType === 'organization'
                               ? organizations.map((org) => (
                                   <option key={org._id} value={org._id}>
-                                    {org.name} ({org.verificationStatus})
+                                    {displayTitle(org.name)} ({org.verificationStatus})
                                   </option>
                                 ))
                               : myListings.map((opp) => (
                                   <option key={opp._id} value={opp._id}>
-                                    {opp.title} ({opp.verificationStatus})
+                                    {displayTitle(opp.title)} ({opp.verificationStatus})
                                   </option>
                                 ))}
                           </select>

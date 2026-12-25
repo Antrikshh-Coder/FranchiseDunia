@@ -190,7 +190,7 @@ export default function AdminPage() {
             <h1 className="text-xl font-bold text-[#0f2650]">Administrator Access Required</h1>
             <p className="mt-2 text-sm text-slate-600">
               {user
-                ? 'Your current session does not hold the admin governance role. Sign in with the demo Admin Moderator credential on the Login page to inspect moderation workflows.'
+                ? 'Your current session does not hold the admin governance role. Sign in with an administrator account to open this page.'
                 : 'Sign in with an administrator account to access verification queues, jurisdiction controls, and immutable audit logs.'}
             </p>
             <div className="mt-6 flex justify-center gap-3">

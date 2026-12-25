@@ -95,7 +95,7 @@ export function CategoryAndStatsStrip() {
                   <span className="mt-2.5 font-display text-[13.5px] font-bold text-[#0B1F44] transition-colors group-hover:text-[#1450C8]">
                     {category.title}
                   </span>
-                  <span className="mt-0.5 text-[11px] font-medium text-slate-600">
+                  <span className="mt-0.5 text-xs font-medium text-slate-600">
                     {category.description}
                   </span>
                   <span

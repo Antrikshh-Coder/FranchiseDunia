@@ -50,7 +50,7 @@ export function OpportunityCard({ opportunity, onSelect }: OpportunityCardProps)
             <Icon className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
             {opportunity.categoryLabel}
           </span>
-          <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100">
+          <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2.5 py-0.5 text-xs font-semibold text-amber-100">
             Demo Sample
           </span>
         </div>

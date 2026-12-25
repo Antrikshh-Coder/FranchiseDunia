@@ -22,17 +22,6 @@ import { ScrollRevealGroup } from '@/components/ui/ScrollReveal';
 
 type AudienceTab = 'investors' | 'brands' | 'organisers';
 
-const COMMERCE_CORRIDORS = [
-  'New York ↔ London',
-  'London ↔ Dubai',
-  'Dubai ↔ Mumbai',
-  'Mumbai ↔ Singapore',
-  'Singapore ↔ Tokyo',
-  'Toronto ↔ Frankfurt',
-  'Singapore ↔ Sydney',
-  'London ↔ Johannesburg',
-];
-
 const AUDIENCE_VIEWS: Record<
   AudienceTab,
   {
@@ -109,18 +98,6 @@ export function ProjectIntroSection() {
       id="project-intro"
       className="relative z-10 border-b border-slate-200/80 bg-gradient-to-b from-ice-50 via-white to-ice-50/40 pb-16 pt-8 sm:pb-20"
     >
-      {/* Animated Global Commerce Corridor Marquee */}
-      <div className="mb-10 overflow-hidden border-y border-slate-200/70 bg-white/80 py-2.5 backdrop-blur-sm">
-        <div className="animate-corridor-marquee items-center gap-8 text-xs font-semibold tracking-wide text-navy-900">
-          {[...COMMERCE_CORRIDORS, ...COMMERCE_CORRIDORS].map((corridor, idx) => (
-            <span key={`${corridor}-${idx}`} className="inline-flex items-center gap-2.5 px-4">
-              <span className="h-1.5 w-1.5 rounded-full bg-electric-500" aria-hidden="true" />
-              <span>{corridor}</span>
-            </span>
-          ))}
-        </div>
-      </div>
-
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Quick Global Search Strip */}
         <div className="mb-14 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-glass sm:p-6">
@@ -180,7 +157,7 @@ export function ProjectIntroSection() {
                 <p className="font-display text-xs font-bold uppercase tracking-wider text-rose-700">
                   The Market Problem
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">
                   Siloed classifieds, unverified spam leads, exposed confidential SME financials, and
                   zero continuity between business expos and deal rooms.
                 </p>
@@ -189,7 +166,7 @@ export function ProjectIntroSection() {
                 <p className="font-display text-xs font-bold uppercase tracking-wider text-emerald-800">
                   The FranchiseDunia Solution
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">
                   One global ecosystem combining public multi-category discovery, confidential
                   teaser gating, admin-reviewed verification, and authenticated networking.
                 </p>
@@ -287,7 +264,7 @@ export function ProjectIntroSection() {
               <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-gradient-to-br from-navy-950 to-[#112A5C] p-5 text-white shadow-lg">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-cyan-300">
                       {confidentialUnlocked ? (
                         <Unlock className="h-3 w-3" aria-hidden="true" />
                       ) : (
@@ -298,7 +275,7 @@ export function ProjectIntroSection() {
                     <button
                       type="button"
                       onClick={() => setConfidentialUnlocked((prev) => !prev)}
-                      className="inline-flex items-center gap-1 rounded-full bg-electric-500 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-cyan-300 hover:text-navy-950"
+                      className="inline-flex items-center gap-1 rounded-full bg-electric-500 px-3 py-1 text-xs font-semibold text-white transition hover:bg-cyan-300 hover:text-navy-950"
                     >
                       {confidentialUnlocked ? (
                         <>
@@ -316,13 +293,13 @@ export function ProjectIntroSection() {
                       ? 'Sample Logistics SaaS Inc. (Authorized View)'
                       : 'Profitable B2B SaaS Platform (Public Teaser)'}
                   </h4>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
                     {confidentialUnlocked
                       ? 'Legal name, Austin HQ address, and 60-second signed private diligence PDFs unlock only after seller approval.'
                       : 'Legal identity, street address, and private P&L documents stay isolated in a private bucket until the seller approves access.'}
                   </p>
                 </div>
-                <div className="mt-4 rounded-xl border border-white/15 bg-white/5 px-3 py-2 font-mono text-[11px] text-cyan-200">
+                <div className="mt-4 rounded-xl border border-white/15 bg-white/5 px-3 py-2 font-mono text-xs text-cyan-200">
                   {confidentialUnlocked
                     ? 'Diligence Access: Authorized Owner Sharing Enabled'
                     : 'Diligence Protection: Private Records Shielded Publicly'}
@@ -332,7 +309,7 @@ export function ProjectIntroSection() {
               {/* Structured Franchise Comparison Mini-Matrix */}
               <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-5 shadow-card">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-2.5 py-1 text-[11px] font-semibold text-royal-600">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-2.5 py-1 text-xs font-semibold text-royal-600">
                     <Sparkles className="h-3 w-3" aria-hidden="true" />
                     Structured Comparison (Sample)
                   </span>
@@ -348,7 +325,7 @@ export function ProjectIntroSection() {
                           <th className="px-2.5 py-1.5 font-semibold">STEM (CA)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 font-mono text-[11px] text-navy-900">
+                      <tbody className="divide-y divide-slate-100 font-mono text-xs text-navy-900">
                         <tr>
                           <td className="px-2.5 py-1.5 font-sans text-slate-600">Setup Min</td>
                           <td className="px-2.5 py-1.5">£65,000</td>
@@ -368,7 +345,7 @@ export function ProjectIntroSection() {
                     </table>
                   </div>
                 </div>
-                <p className="mt-3 flex items-center gap-1 text-[11px] text-slate-500">
+                <p className="mt-3 flex items-center gap-1 text-xs text-slate-500">
                   <Globe className="h-3 w-3 text-electric-500" aria-hidden="true" />
                   Native currencies preserved per listing (never equated blindly).
                 </p>

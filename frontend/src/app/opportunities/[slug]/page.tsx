@@ -18,6 +18,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
+import { DemoBadge } from '@/components/ui/DemoBadge';
+import { WhatsAppShareButton } from '@/components/ui/WhatsAppShareButton';
 import { useAuth } from '@/context/AuthContext';
 import { DEMO_OPPORTUNITIES } from '@/data/demoMarketplace';
 import { ApiClientError, apiFetch } from '@/lib/api';
@@ -27,6 +29,7 @@ import {
   formatMinorCurrency,
   formatOpportunityTypeLabel,
 } from '@/lib/formatters';
+import { displayTitle, isDemoRecord } from '@/lib/listings';
 
 interface OpportunityDetail {
   _id: string;
@@ -51,6 +54,7 @@ interface OpportunityDetail {
   details?: Record<string, unknown>;
   highlights: string[];
   verificationStatus: string;
+  isSampleSeed?: boolean;
   ownerUserId?: { _id: string; fullName: string; headline?: string; country?: string } | string;
   organizationId?: {
     _id: string;
@@ -116,6 +120,7 @@ export default function OpportunityDetailPage() {
             confidentialMode: sample.category === 'business_for_sale',
             highlights: sample.highlights,
             verificationStatus: 'unverified',
+            isSampleSeed: true,
           });
         } else {
           setOpportunity(null);
@@ -228,6 +233,7 @@ export default function OpportunityDetailPage() {
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
                       {opportunity.sector}
                     </span>
+                    {isDemoRecord(opportunity) && <DemoBadge />}
                     {opportunity.verificationStatus === 'verified' ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                         <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -240,7 +246,11 @@ export default function OpportunityDetailPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <WhatsAppShareButton
+                      title={displayTitle(opportunity.title)}
+                      path={`/opportunities/${opportunity.slug}`}
+                    />
                     <button
                       type="button"
                       onClick={() => void handleToggleSave()}
@@ -279,7 +289,7 @@ export default function OpportunityDetailPage() {
                 </div>
 
                 <h1 className="mt-5 font-display text-2xl font-extrabold text-navy-900 sm:text-3xl">
-                  {opportunity.title}
+                  {displayTitle(opportunity.title)}
                 </h1>
                 <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
                   <MapPin className="h-4 w-4 text-electric-500" aria-hidden="true" />
@@ -382,7 +392,7 @@ export default function OpportunityDetailPage() {
                       </p>
                     </div>
                   ) : (
-                    <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
                       Legal entity name, street address, and sensitive diligence materials are
                       protected in confidential teaser mode. Submit a connection request and obtain
                       owner approval to unlock access.
@@ -402,7 +412,7 @@ export default function OpportunityDetailPage() {
                       </h2>
                     </div>
                     <p className="mt-3 font-display text-lg font-bold text-navy-900">
-                      {opportunity.organizationId.name}
+                      {displayTitle(opportunity.organizationId.name)}
                     </p>
                     <p className="mt-1 text-xs text-slate-600">
                       {opportunity.organizationId.tagline ||
@@ -418,7 +428,7 @@ export default function OpportunityDetailPage() {
                       Due Diligence & Non-Guarantee Disclaimer
                     </h2>
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-amber-900">
+                  <p className="mt-2 text-sm leading-relaxed text-amber-900">
                     Figures shown are supplied by the listing owner. Admin verification confirms
                     entity document review only and is never a financial endorsement or guarantee.
                     Perform independent legal and financial due diligence before signing any

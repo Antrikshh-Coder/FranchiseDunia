@@ -1,13 +1,30 @@
 'use client';
 
-import { Calendar, CheckCircle2, ExternalLink, Globe, MapPin, Search, Users, X } from 'lucide-react';
+import {
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  ExternalLink,
+  Globe,
+  MapPin,
+  Plus,
+  Search,
+  Users,
+  X,
+} from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
+import { DemoBadge } from '@/components/ui/DemoBadge';
+import { WhatsAppShareButton } from '@/components/ui/WhatsAppShareButton';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 import { DEMO_EVENTS } from '@/data/demoMarketplace';
 import { ApiClientError, apiFetch } from '@/lib/api';
+import { downloadIcs } from '@/lib/calendar';
+import { displayTitle, isDemoRecord } from '@/lib/listings';
 
 interface LiveEvent {
   _id: string;
@@ -19,17 +36,20 @@ interface LiveEvent {
   ticketingType: 'free_rsvp' | 'external_paid';
   externalRegistrationUrl?: string | null;
   startAt: string;
+  endAt?: string;
   timezone: string;
   country: string;
   city: string;
   venueName?: string;
   capacity?: number | null;
   registeredCount: number;
+  isSampleSeed?: boolean;
 }
 
 export default function EventsPage() {
   const router = useRouter();
   const { user, token } = useAuth();
+  const toast = useToast();
 
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('');
@@ -42,6 +62,7 @@ export default function EventsPage() {
   const [shareProfile, setShareProfile] = useState(true);
   const [notes, setNotes] = useState('');
   const [rsvpError, setRsvpError] = useState<string | null>(null);
+  const [linkedSlug, setLinkedSlug] = useState<string | null>(null);
   const [passCodes, setPassCodes] = useState<Record<string, string>>({});
 
   const fetchEvents = useCallback(async () => {
@@ -74,6 +95,7 @@ export default function EventsPage() {
         city: e.city,
         registeredCount: 0,
         capacity: 200,
+        isSampleSeed: true,
       }));
       setEvents(fallback);
       setUsingFallback(true);
@@ -85,6 +107,17 @@ export default function EventsPage() {
   useEffect(() => {
     void fetchEvents();
   }, [fetchEvents]);
+
+  // Homepage cards, calendar files and WhatsApp messages link to /events?event=<slug>
+  useEffect(() => {
+    setLinkedSlug(new URLSearchParams(window.location.search).get('event'));
+  }, []);
+
+  useEffect(() => {
+    if (linkedSlug && !loading) {
+      document.getElementById(`event-${linkedSlug}`)?.scrollIntoView({ block: 'center' });
+    }
+  }, [linkedSlug, loading]);
 
   const handleOpenRsvp = (evt: LiveEvent) => {
     if (!user) {
@@ -113,6 +146,7 @@ export default function EventsPage() {
       );
       setPassCodes((prev) => ({ ...prev, [rsvpEvent._id]: res.data.registration.passCode }));
       setRsvpEvent(null);
+      toast.success(`You are registered. Pass code: ${res.data.registration.passCode}`);
       void fetchEvents();
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -143,10 +177,20 @@ export default function EventsPage() {
           <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
             Franchise Exhibitions & Business Events
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-            Discover upcoming franchise expos, business summits, and networking events in your city
-            and worldwide. Register for free native RSVPs directly or follow external paid links.
-          </p>
+          <div className="mt-2 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <p className="max-w-2xl text-sm text-slate-600 sm:text-base">
+              Discover upcoming franchise expos, business summits, and networking events in your
+              city and worldwide. Register for free native RSVPs directly or follow external paid
+              links.
+            </p>
+            <Link
+              href="/dashboard/events/new"
+              className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-royal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-900 md:self-auto"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Submit an event
+            </Link>
+          </div>
 
           <div className="mt-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:grid-cols-12">
             <label className="relative sm:col-span-5">
@@ -206,32 +250,64 @@ export default function EventsPage() {
                 <div key={n} className="h-64 animate-pulse rounded-2xl bg-white" />
               ))}
             </div>
+          ) : events.length === 0 ? (
+            <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-card">
+              <Calendar className="mx-auto h-10 w-10 text-slate-400" aria-hidden="true" />
+              <h2 className="mt-4 font-display text-xl font-bold text-navy-900">
+                No events match your search
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+                Try another city or format, or clear the filters to see every upcoming event.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setCity('');
+                  setFormat('all');
+                }}
+                className="mt-6 rounded-full bg-royal-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-navy-900"
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
             <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {events.map((evt) => {
                 const confirmedPass = passCodes[evt._id];
-                const formattedDate = new Date(evt.startAt).toLocaleDateString('en-US', {
+                const formattedDate = new Date(evt.startAt).toLocaleString('en-US', {
                   month: 'short',
                   day: 'numeric',
                   year: 'numeric',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                  timeZone: evt.timezone,
                 });
 
                 return (
                   <article
                     key={evt._id}
-                    className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
+                    id={`event-${evt.slug}`}
+                    className={`flex flex-col rounded-2xl border bg-white p-6 shadow-card ${
+                      evt.slug === linkedSlug
+                        ? 'border-electric-500 ring-2 ring-electric-500/40'
+                        : 'border-slate-200'
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="rounded-full bg-ice-100 px-3 py-1 text-xs font-semibold text-royal-600">
                         {evt.category}
                       </span>
-                      <span className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-medium uppercase text-slate-600">
-                        {evt.format.replace('_', ' ')}
+                      <span className="flex items-center gap-1.5">
+                        {isDemoRecord(evt) && <DemoBadge />}
+                        <span className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-medium uppercase text-slate-600">
+                          {evt.format.replace('_', ' ')}
+                        </span>
                       </span>
                     </div>
 
                     <h2 className="mt-4 font-display text-lg font-bold text-navy-900">
-                      {evt.title}
+                      {displayTitle(evt.title)}
                     </h2>
 
                     <div className="mt-3 space-y-1.5 text-xs text-slate-600">
@@ -242,7 +318,7 @@ export default function EventsPage() {
                       <p className="flex items-center gap-2">
                         <MapPin className="h-3.5 w-3.5 text-electric-500" aria-hidden="true" />
                         {evt.city}, {evt.country}
-                        {evt.venueName ? ` — ${evt.venueName}` : ''}
+                        {evt.venueName ? ` — ${displayTitle(evt.venueName)}` : ''}
                       </p>
                       <p className="flex items-center gap-2">
                         <Users className="h-3.5 w-3.5 text-electric-500" aria-hidden="true" />
@@ -253,7 +329,7 @@ export default function EventsPage() {
 
                     <p className="mt-3 flex-1 text-sm text-slate-600">{evt.summary}</p>
 
-                    <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                       {confirmedPass ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -278,6 +354,24 @@ export default function EventsPage() {
                         >
                           Register / Free RSVP
                         </button>
+                      )}
+                      {!usingFallback && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => downloadIcs({ ...evt, title: displayTitle(evt.title) })}
+                            aria-label={`Add ${displayTitle(evt.title)} to calendar`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-900 hover:border-electric-400"
+                          >
+                            <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                            Calendar
+                          </button>
+                          <WhatsAppShareButton
+                            title={displayTitle(evt.title)}
+                            path={`/events?event=${encodeURIComponent(evt.slug)}`}
+                            className="!px-3 !py-1.5"
+                          />
+                        </div>
                       )}
                     </div>
                   </article>
@@ -305,7 +399,7 @@ export default function EventsPage() {
               <X className="h-5 w-5" />
             </button>
             <h2 className="font-display text-xl font-bold text-navy-900">Confirm Free RSVP</h2>
-            <p className="mt-1 text-xs text-slate-600">{rsvpEvent.title}</p>
+            <p className="mt-1 text-xs text-slate-600">{displayTitle(rsvpEvent.title)}</p>
 
             {rsvpError && (
               <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">

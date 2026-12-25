@@ -73,7 +73,7 @@ export default function NewOpportunityPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [createdSlug, setCreatedSlug] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ slug: string; status: string } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,7 +125,7 @@ export default function NewOpportunityPage() {
     }
 
     try {
-      const res = await apiFetch<{ opportunity: { _id: string; slug: string; title: string } }>(
+      const res = await apiFetch<{ opportunity: { _id: string; slug: string; title: string; status: string } }>(
         '/opportunities',
         {
           method: 'POST',
@@ -150,7 +150,7 @@ export default function NewOpportunityPage() {
         },
       );
 
-      setCreatedSlug(res.data.opportunity.slug);
+      setCreated(res.data.opportunity);
     } catch (err) {
       if (err instanceof ApiClientError) {
         setErrorCode(err.code);
@@ -228,22 +228,28 @@ export default function NewOpportunityPage() {
               </p>
             </div>
 
-            {createdSlug ? (
+            {created ? (
               <div className="p-8 text-center space-y-4">
                 <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h2 className="text-2xl font-bold text-[#0f2650]">Opportunity Published</h2>
+                <h2 className="text-2xl font-bold text-[#0f2650]">
+                  {created.status === 'published' ? 'Opportunity Published' : 'Submitted for Review'}
+                </h2>
                 <p className="text-sm text-slate-600 max-w-md mx-auto">
-                  Your opportunity is now published and discoverable in the global marketplace. You can submit verification credentials from your Workspace.
+                  {created.status === 'published'
+                    ? 'Your opportunity is now live in the marketplace. You can submit verification credentials from your Workspace.'
+                    : 'Our team will review your listing before it appears in the marketplace. You can follow its status in your Workspace.'}
                 </p>
                 <div className="pt-2 flex flex-wrap justify-center gap-3">
-                  <Link
-                    href={`/opportunities/${createdSlug}`}
-                    className="px-6 py-2.5 rounded-full bg-[#1c59df] text-white text-sm font-semibold hover:bg-[#1447b8]"
-                  >
-                    View Live Listing →
-                  </Link>
+                  {created.status === 'published' && (
+                    <Link
+                      href={`/opportunities/${created.slug}`}
+                      className="px-6 py-2.5 rounded-full bg-[#1c59df] text-white text-sm font-semibold hover:bg-[#1447b8]"
+                    >
+                      View Live Listing →
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => router.push('/dashboard')}

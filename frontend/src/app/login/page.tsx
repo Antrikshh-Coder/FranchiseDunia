@@ -134,21 +134,21 @@ function LoginFormContent() {
             <button
               type="button"
               onClick={() => fillDemoAccount('investor@demo.franchisedunia.local')}
-              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-[11px] font-semibold text-navy-900 hover:border-electric-400"
+              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
             >
               Demo Investor
             </button>
             <button
               type="button"
               onClick={() => fillDemoAccount('brand@demo.franchisedunia.local')}
-              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-[11px] font-semibold text-navy-900 hover:border-electric-400"
+              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
             >
               Demo Brand
             </button>
             <button
               type="button"
               onClick={() => fillDemoAccount('admin@demo.franchisedunia.local')}
-              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-[11px] font-semibold text-emerald-800 hover:border-emerald-400"
+              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 hover:border-emerald-400"
             >
               Demo Admin
             </button>

@@ -68,7 +68,7 @@ export function Navbar() {
         {/* Center Glass Navigation Pill (Desktop) */}
         <nav
           aria-label="Primary Navigation"
-          className="glass-nav hidden items-center gap-1 rounded-full px-2 py-1.5 shadow-[0_8px_28px_rgba(11,31,68,0.1)] lg:flex"
+          className="glass-nav hidden items-center gap-1 rounded-full px-2 py-1.5 shadow-[0_8px_28px_rgba(11,31,68,0.1)] xl:flex"
         >
           <Link
             href="/"
@@ -273,7 +273,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="glass-nav flex h-10 w-10 items-center justify-center rounded-full text-navy-900 lg:hidden"
+            className="glass-nav flex h-10 w-10 items-center justify-center rounded-full text-navy-900 xl:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -315,7 +315,7 @@ export function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="mx-auto mt-3 max-w-7xl rounded-2xl border border-white/90 bg-white/95 p-4 shadow-glass backdrop-blur-xl lg:hidden">
+        <div className="mx-auto mt-3 max-w-7xl rounded-2xl border border-white/90 bg-white/95 p-4 shadow-glass backdrop-blur-xl xl:hidden">
           <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
             <Link
               href="/"

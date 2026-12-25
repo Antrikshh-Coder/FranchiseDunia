@@ -14,6 +14,7 @@ import {
   formatMinorCurrency,
   formatOpportunityTypeLabel,
 } from '@/lib/formatters';
+import { displayTitle } from '@/lib/listings';
 
 interface ComparedOpportunity {
   _id: string;
@@ -122,7 +123,7 @@ function CompareContent() {
                   </th>
                   {items.map((item) => (
                     <th key={item._id} className="p-4 font-display text-sm font-bold">
-                      {item.title}
+                      {displayTitle(item.title)}
                     </th>
                   ))}
                 </tr>

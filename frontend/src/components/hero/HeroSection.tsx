@@ -51,7 +51,7 @@ export function HeroSection({ children }: HeroSectionProps) {
   }, [prefersReducedMotion, introActive]);
 
   return (
-    <section className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden pt-16 sm:pt-18 lg:pt-20">
+    <section className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden pt-16 sm:pt-[72px] lg:pt-20">
       <IntroSequence
         forceOpen={replayIntroTrigger}
         onActiveChange={setIntroActive}
@@ -73,7 +73,7 @@ export function HeroSection({ children }: HeroSectionProps) {
             </div>
 
             <h1 className="hero-stagger mt-5 font-display text-[36px] font-extrabold leading-[1.06] tracking-tight text-[#0B1F44] sm:text-[46px] lg:text-[46px] xl:text-[54px]">
-              <span className="sm:whitespace-nowrap">Discover Opportunities.</span>
+              <span className="sm:whitespace-nowrap lg:whitespace-normal xl:whitespace-nowrap">Discover Opportunities.</span>
               <br />
               Build Your{' '}
               <span className="relative inline-block text-[#1D7AFC]">
@@ -111,7 +111,7 @@ export function HeroSection({ children }: HeroSectionProps) {
               <button
                 type="button"
                 onClick={() => setVideoModalOpen(true)}
-                className="group inline-flex items-center gap-3 text-sm font-semibold text-[#0B1F44] transition hover:text-[#1450C8] focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-500"
+                className="group inline-flex items-center gap-3 rounded-full bg-white/60 py-1 pl-1 pr-4 text-sm font-semibold text-[#0B1F44] backdrop-blur-sm transition hover:text-[#1450C8] focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-500"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#0B1F44]/40 bg-white/55 text-[#0B1F44] shadow-sm backdrop-blur-sm transition-transform group-hover:scale-105 group-hover:border-[#1450C8] group-hover:bg-white group-hover:text-[#1450C8]">
                   <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -189,7 +189,7 @@ export function HeroSection({ children }: HeroSectionProps) {
                   <Layers className="h-4 w-4 text-royal-600" aria-hidden="true" />
                   6 Core Opportunity Verticals
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">
                   Franchises, Businesses for Sale, Joint Ventures, Strategic Partnerships,
                   Investment Opportunities, and Global Events.
                 </p>
@@ -199,7 +199,7 @@ export function HeroSection({ children }: HeroSectionProps) {
                   <Database className="h-4 w-4 text-royal-600" aria-hidden="true" />
                   Enterprise Trust & Governance
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">
                   Organised business profiles, confidential diligence protection, and
                   independent verification governance.
                 </p>

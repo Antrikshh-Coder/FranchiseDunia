@@ -1,12 +1,15 @@
 'use client';
 
 import { ArrowRight, Building2, CheckCircle2, Handshake, Info, MapPin, Store, TrendingUp, Users } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { DemoBadge } from '@/components/ui/DemoBadge';
 import { ScrollRevealGroup } from '@/components/ui/ScrollReveal';
 import { DEMO_OPPORTUNITIES } from '@/data/demoMarketplace';
 import { apiFetch } from '@/lib/api';
 import { formatFinancialRange, formatOpportunityTypeLabel } from '@/lib/formatters';
+import { displayTitle, getCategoryTheme, isDemoRecord } from '@/lib/listings';
 
 interface LiveOpportunitySummary {
   _id: string;
@@ -30,13 +33,6 @@ const CATEGORY_ICON_MAP: Record<string, React.ComponentType<{ className?: string
   strategic_partnership: Users,
   investment: TrendingUp,
 };
-
-const CARD_GRADIENTS = [
-  'from-[#0F4EC7] via-[#1D7AFC] to-[#0B1F44]',
-  'from-[#0B1F44] via-[#122D5E] to-[#1E4A94]',
-  'from-[#0D5C75] via-[#0E7490] to-[#0B1F44]',
-  'from-[#1E3A8A] via-[#2563EB] to-[#0B1F44]',
-];
 
 export function FeaturedOpportunitiesSection() {
   const [liveItems, setLiveItems] = useState<LiveOpportunitySummary[] | null>(null);
@@ -64,13 +60,13 @@ export function FeaturedOpportunitiesSection() {
           slug: item.slug,
           category: item.opportunityType,
           categoryLabel: formatOpportunityTypeLabel(item.opportunityType),
-          title: item.title,
+          title: displayTitle(item.title),
           financialLabel: formatFinancialRange(item.financialMinMinor, item.financialMaxMinor, item.currency),
           city: item.city || '',
           country: item.country,
           summary: item.summary,
           isVerified: item.verificationStatus === 'verified',
-          isSampleSeed: Boolean(item.isSampleSeed),
+          isSampleSeed: isDemoRecord(item),
           href: `/opportunities/${item.slug}`,
         }))
       : DEMO_OPPORTUNITIES.slice(0, 4).map((d) => ({
@@ -115,15 +111,26 @@ export function FeaturedOpportunitiesSection() {
         </div>
 
         <ScrollRevealGroup selector=".featured-opp-card" stagger={0.09} className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {cards.map((card, index) => {
+          {cards.map((card) => {
             const Icon = CATEGORY_ICON_MAP[card.category] || Store;
-            const gradient = CARD_GRADIENTS[index % CARD_GRADIENTS.length];
+            const theme = getCategoryTheme(card.category);
             return (
               <article
                 key={card.id}
                 className="featured-opp-card group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card transition-all duration-300 hover:-translate-y-2 hover:border-electric-400/70 hover:shadow-[0_20px_44px_rgba(15,78,199,0.16)]"
               >
-                <div className={`relative h-36 overflow-hidden bg-gradient-to-br ${gradient} p-5 text-white`}>
+                <div className="relative h-36 overflow-hidden p-5 text-white">
+                  <Image
+                    src={theme.image}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-br ${theme.overlay}`}
+                    aria-hidden="true"
+                  />
                   <div
                     className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-cyan-300/20 blur-2xl transition-transform duration-500 group-hover:scale-150"
                     aria-hidden="true"
@@ -133,16 +140,15 @@ export function FeaturedOpportunitiesSection() {
                       <Icon className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
                       {card.categoryLabel}
                     </span>
-                    {card.isVerified ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/40 bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-100">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Verified
-                      </span>
-                    ) : (
-                      <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100">
-                        {card.isSampleSeed ? 'Illustrative' : 'Unverified'}
-                      </span>
-                    )}
+                    <div className="flex flex-col items-end gap-1.5">
+                      {card.isSampleSeed && <DemoBadge tone="dark" />}
+                      {card.isVerified && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/40 bg-navy-950/60 px-2.5 py-0.5 text-xs font-semibold text-emerald-100">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                          Verified
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="relative mt-6 flex items-center gap-2 text-xs text-slate-100/90">
@@ -166,7 +172,7 @@ export function FeaturedOpportunitiesSection() {
                   </p>
                   <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
                     <span className="text-xs font-medium text-slate-500">
-                      {card.isSampleSeed ? 'Sample Concept' : 'Active Opportunity'}
+                      {card.isVerified || card.isSampleSeed ? '' : 'Not yet verified'}
                     </span>
                     <Link
                       href={card.href}

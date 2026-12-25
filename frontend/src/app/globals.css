@@ -65,31 +65,12 @@ body {
   }
 }
 
-@keyframes marquee-scroll {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
 .animate-float-slow {
   animation: gentle-float 5.8s ease-in-out infinite;
 }
 
 .animate-float-delayed {
   animation: gentle-float 6.9s ease-in-out 1.4s infinite;
-}
-
-.animate-corridor-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee-scroll 34s linear infinite;
-}
-
-.animate-corridor-marquee:hover {
-  animation-play-state: paused;
 }
 
 @keyframes gradient-x {
@@ -155,7 +136,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-float-delayed,
-  .animate-corridor-marquee,
   .animate-gradient-x,
   .animate-tab-enter,
   .animate-pulse-halo,

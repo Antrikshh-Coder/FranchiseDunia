@@ -207,3 +207,34 @@ export function resetPassword(
     body: JSON.stringify({ token: resetToken, password }),
   });
 }
+
+export type EnquiryStatus = 'new' | 'contacted' | 'in_discussion' | 'converted' | 'closed';
+
+export interface EnquiryStatusHistoryEntry {
+  status: EnquiryStatus | string;
+  changedAt?: string;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+/** PATCH /connections/:id/status — update the enquiry workflow status (owner only). */
+export function updateConnectionEnquiryStatus(
+  id: string,
+  status: EnquiryStatus,
+  token?: string | null
+): Promise<
+  ApiSuccessResponse<{
+    connection: {
+      _id: string;
+      enquiryStatus?: EnquiryStatus;
+      enquiryStatusHistory?: EnquiryStatusHistoryEntry[];
+      statusHistory?: EnquiryStatusHistoryEntry[];
+    };
+  }>
+> {
+  return apiFetch(`/connections/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ status }),
+  });
+}

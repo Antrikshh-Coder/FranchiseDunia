@@ -42,7 +42,10 @@ import { PUBLICATION_STATUS, displayTitle, isDemoRecord } from '@/lib/listings';
 import {
   formatSprintApiError,
   resendVerificationEmail,
+  updateConnectionEnquiryStatus,
   updateOpportunityStatus,
+  type EnquiryStatus,
+  type EnquiryStatusHistoryEntry,
   type OwnerListingActionStatus,
 } from '@/lib/sprintApi';
 
@@ -114,7 +117,10 @@ interface PopulatedOpportunityRef {
 
 interface ConnectionItem {
   _id: string;
-  status: 'pending' | 'accepted' | 'declined' | 'withdrawn';
+  status: 'pending' | 'accepted' | 'declined' | 'blocked' | 'withdrawn';
+  enquiryStatus?: EnquiryStatus | null;
+  enquiryStatusHistory?: EnquiryStatusHistoryEntry[];
+  statusHistory?: EnquiryStatusHistoryEntry[];
   introMessage: string;
   confidentialAccessGranted?: boolean;
   createdAt: string;
@@ -157,7 +163,57 @@ const CONNECTION_STATUSES: Record<string, { label: string; className: string }> 
   pending: { label: 'Pending', className: 'bg-amber-50 text-amber-800 border-amber-200' },
   accepted: { label: 'Accepted', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   declined: { label: 'Declined', className: 'bg-rose-50 text-rose-700 border-rose-200' },
+  blocked: { label: 'Blocked', className: 'bg-slate-100 text-slate-700 border-slate-200' },
 };
+
+/** Separate enquiry workflow statuses (PRD Section 5). */
+const ENQUIRY_STATUSES: Record<EnquiryStatus, { label: string; className: string }> = {
+  new: { label: 'New', className: 'bg-sky-50 text-sky-800 border-sky-200' },
+  contacted: { label: 'Contacted', className: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+  in_discussion: {
+    label: 'In Discussion',
+    className: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+  converted: { label: 'Converted', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  closed: { label: 'Closed', className: 'bg-slate-100 text-slate-700 border-slate-200' },
+};
+
+const ENQUIRY_STATUS_KEYS: EnquiryStatus[] = [
+  'new',
+  'contacted',
+  'in_discussion',
+  'converted',
+  'closed',
+];
+
+function EnquiryStatusBadge({ status }: { status: EnquiryStatus | string }) {
+  const config = ENQUIRY_STATUSES[status as EnquiryStatus];
+  return (
+    <span
+      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+        config?.className ?? 'bg-slate-100 text-slate-700 border-slate-200'
+      }`}
+    >
+      {config?.label ?? status.replace(/_/g, ' ')}
+    </span>
+  );
+}
+
+function getEnquiryHistory(conn: ConnectionItem): EnquiryStatusHistoryEntry[] {
+  const entries = conn.enquiryStatusHistory ?? conn.statusHistory;
+  return Array.isArray(entries) ? entries : [];
+}
+
+function buildEnquiryFilterOptions(items: ConnectionItem[]) {
+  return [
+    { value: 'all', label: 'All', count: items.length },
+    ...ENQUIRY_STATUS_KEYS.map((key) => ({
+      value: key,
+      label: ENQUIRY_STATUSES[key].label,
+      count: items.filter((item) => item.enquiryStatus === key).length,
+    })),
+  ];
+}
 
 function ConnectionStatusBadge({ status }: { status: string }) {
   const config = CONNECTION_STATUSES[status];
@@ -208,6 +264,9 @@ export default function DashboardPage() {
   const [listingFilter, setListingFilter] = useState('all');
   const [incomingFilter, setIncomingFilter] = useState('all');
   const [outgoingFilter, setOutgoingFilter] = useState('all');
+  const [incomingEnquiryFilter, setIncomingEnquiryFilter] = useState('all');
+  const [outgoingEnquiryFilter, setOutgoingEnquiryFilter] = useState('all');
+  const [updatingEnquiryId, setUpdatingEnquiryId] = useState<string | null>(null);
 
   const [myListings, setMyListings] = useState<OpportunityItem[]>([]);
   const [savedOpportunities, setSavedOpportunities] = useState<OpportunityItem[]>([]);
@@ -370,6 +429,43 @@ export default function DashboardPage() {
       toast.error(message);
     } finally {
       setListingActionId(null);
+    }
+  };
+
+  const handleEnquiryStatusChange = async (conn: ConnectionItem, nextStatusRaw: string) => {
+    if (!ENQUIRY_STATUS_KEYS.includes(nextStatusRaw as EnquiryStatus)) return;
+    const nextStatus = nextStatusRaw as EnquiryStatus;
+    if (conn.enquiryStatus === nextStatus) return;
+
+    const previousIncoming = incomingConnections;
+    setUpdatingEnquiryId(conn._id);
+    setErrorBanner(null);
+
+    try {
+      const res = await updateConnectionEnquiryStatus(conn._id, nextStatus, token);
+      const updated = res.data.connection;
+      setIncomingConnections((prev) =>
+        prev.map((item) =>
+          item._id === conn._id
+            ? {
+                ...item,
+                enquiryStatus: updated?.enquiryStatus ?? nextStatus,
+                enquiryStatusHistory:
+                  updated?.enquiryStatusHistory ?? item.enquiryStatusHistory,
+                statusHistory: updated?.statusHistory ?? item.statusHistory,
+              }
+            : item
+        )
+      );
+      toast.success(`Enquiry status updated to ${ENQUIRY_STATUSES[nextStatus].label}.`);
+    } catch (err) {
+      // Revert to the previous value on failure.
+      setIncomingConnections(previousIncoming);
+      const message = formatSprintApiError(err, 'Could not update enquiry status.');
+      setErrorBanner(message);
+      toast.error(message);
+    } finally {
+      setUpdatingEnquiryId(null);
     }
   };
 
@@ -573,9 +669,19 @@ export default function DashboardPage() {
 
   const byStatus = <T extends { status: string }>(items: T[], filter: string) =>
     filter === 'all' ? items : items.filter((item) => item.status === filter);
+  const byEnquiryStatus = (items: ConnectionItem[], filter: string) =>
+    filter === 'all' ? items : items.filter((item) => item.enquiryStatus === filter);
+  const incomingHasEnquiryStatus = incomingConnections.some((c) => Boolean(c.enquiryStatus));
+  const outgoingHasEnquiryStatus = outgoingConnections.some((c) => Boolean(c.enquiryStatus));
   const visibleListings = byStatus(myListings, listingFilter);
-  const visibleIncoming = byStatus(incomingConnections, incomingFilter);
-  const visibleOutgoing = byStatus(outgoingConnections, outgoingFilter);
+  const visibleIncoming = byEnquiryStatus(
+    byStatus(incomingConnections, incomingFilter),
+    incomingHasEnquiryStatus ? incomingEnquiryFilter : 'all',
+  );
+  const visibleOutgoing = byEnquiryStatus(
+    byStatus(outgoingConnections, outgoingFilter),
+    outgoingHasEnquiryStatus ? outgoingEnquiryFilter : 'all',
+  );
 
   const pendingIncomingCount = incomingConnections.filter((c) => c.status === 'pending').length;
 
@@ -1151,69 +1257,149 @@ export default function DashboardPage() {
                     ) : (
                       <div className="space-y-4">
                         <FilterPills
-                          label="Filter incoming requests by status"
+                          label="Filter incoming requests by connection status"
                           options={buildStatusOptions(incomingConnections, CONNECTION_STATUSES)}
                           value={incomingFilter}
                           onChange={setIncomingFilter}
                         />
-                        {visibleIncoming.length === 0 && (
-                          <p className="text-sm text-slate-500">No requests have this status.</p>
+                        {incomingHasEnquiryStatus && (
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-semibold text-slate-600">Enquiry status</p>
+                            <FilterPills
+                              label="Filter incoming requests by enquiry status"
+                              options={buildEnquiryFilterOptions(incomingConnections)}
+                              value={incomingEnquiryFilter}
+                              onChange={setIncomingEnquiryFilter}
+                            />
+                          </div>
                         )}
-                        {visibleIncoming.map((conn) => (
-                          <div key={conn._id} className="rounded-2xl border border-slate-200 p-4 space-y-3">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <div className="font-bold text-slate-900">
-                                  {conn.senderId?.fullName || 'Prospective Partner'}
+                        {visibleIncoming.length === 0 && (
+                          <p className="text-sm text-slate-500">No requests match the selected filters.</p>
+                        )}
+                        {visibleIncoming.map((conn) => {
+                          const history = getEnquiryHistory(conn);
+                          const selectId = `enquiry-status-${conn._id}`;
+                          return (
+                            <div key={conn._id} className="rounded-2xl border border-slate-200 p-4 space-y-3">
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                  <div className="font-bold text-slate-900">
+                                    {conn.senderId?.fullName || 'Prospective Partner'}
+                                  </div>
+                                  <div className="text-xs text-slate-500">
+                                    {conn.senderId?.headline || conn.senderId?.email || 'Member'}
+                                  </div>
                                 </div>
-                                <div className="text-xs text-slate-500">
-                                  {conn.senderId?.headline || conn.senderId?.email || 'Member'}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <ConnectionStatusBadge status={conn.status} />
+                                  {conn.enquiryStatus && (
+                                    <EnquiryStatusBadge status={conn.enquiryStatus} />
+                                  )}
                                 </div>
                               </div>
-                              <ConnectionStatusBadge status={conn.status} />
-                            </div>
 
-                            {conn.opportunityId && (
-                              <div className="text-xs font-medium text-[#1c59df]">
-                                Regarding: {displayTitle(conn.opportunityId.title)}
-                              </div>
-                            )}
-                            <p className="text-sm text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-100">
-                              {conn.introMessage}
-                            </p>
+                              {conn.opportunityId && (
+                                <div className="text-xs font-medium text-[#1c59df]">
+                                  Regarding: {displayTitle(conn.opportunityId.title)}
+                                </div>
+                              )}
+                              <p className="text-sm text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-100">
+                                {conn.introMessage}
+                              </p>
 
-                            {conn.status === 'pending' && (
-                              <div className="flex flex-wrap gap-2 pt-1">
-                                <button
-                                  type="button"
-                                  disabled={respondingId === conn._id}
-                                  onClick={() => void handleConnectionDecision(conn._id, 'accept', false)}
-                                  className="px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                              <div className="flex flex-wrap items-center gap-2 pt-1">
+                                <label
+                                  htmlFor={selectId}
+                                  className="text-xs font-semibold text-slate-700"
                                 >
-                                  Accept & Open Chat
-                                </button>
-                                {conn.opportunityId?.confidentialMode && (
+                                  Enquiry status
+                                </label>
+                                <select
+                                  id={selectId}
+                                  value={conn.enquiryStatus ?? ''}
+                                  disabled={updatingEnquiryId === conn._id}
+                                  onChange={(e) =>
+                                    void handleEnquiryStatusChange(conn, e.target.value)
+                                  }
+                                  className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/30 disabled:opacity-60"
+                                >
+                                  <option value="" disabled={Boolean(conn.enquiryStatus)}>
+                                    Not set
+                                  </option>
+                                  {ENQUIRY_STATUS_KEYS.map((key) => (
+                                    <option key={key} value={key}>
+                                      {ENQUIRY_STATUSES[key].label}
+                                    </option>
+                                  ))}
+                                </select>
+                                {updatingEnquiryId === conn._id && (
+                                  <Loader2
+                                    className="h-4 w-4 animate-spin text-royal-600"
+                                    aria-label="Saving enquiry status"
+                                  />
+                                )}
+                              </div>
+
+                              {history.length > 0 && (
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                  <p className="text-xs font-semibold text-slate-700">
+                                    Status history
+                                  </p>
+                                  <ul className="mt-1.5 space-y-1 text-xs text-slate-600">
+                                    {history.map((entry, idx) => {
+                                      const ts = entry.changedAt ?? entry.updatedAt ?? entry.createdAt;
+                                      const label =
+                                        ENQUIRY_STATUSES[entry.status as EnquiryStatus]?.label ??
+                                        entry.status.replace(/_/g, ' ');
+                                      return (
+                                        <li
+                                          key={`${conn._id}-hist-${idx}`}
+                                          className="flex items-center justify-between gap-2"
+                                        >
+                                          <span className="font-medium text-navy-900">{label}</span>
+                                          <span className="text-slate-500">
+                                            {ts ? new Date(ts).toLocaleDateString() : '—'}
+                                          </span>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                </div>
+                              )}
+
+                              {conn.status === 'pending' && (
+                                <div className="flex flex-wrap gap-2 pt-1">
                                   <button
                                     type="button"
                                     disabled={respondingId === conn._id}
-                                    onClick={() => void handleConnectionDecision(conn._id, 'accept', true)}
-                                    className="px-4 py-2 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:border-emerald-500 disabled:opacity-50"
+                                    onClick={() => void handleConnectionDecision(conn._id, 'accept', false)}
+                                    className="min-h-[40px] px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
                                   >
-                                    Accept & Share Confidential Details
+                                    Accept & Open Chat
                                   </button>
-                                )}
-                                <button
-                                  type="button"
-                                  disabled={respondingId === conn._id}
-                                  onClick={() => void handleConnectionDecision(conn._id, 'decline', false)}
-                                  className="px-4 py-2 rounded-full border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
-                                >
-                                  Decline
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        ))}
+                                  {conn.opportunityId?.confidentialMode && (
+                                    <button
+                                      type="button"
+                                      disabled={respondingId === conn._id}
+                                      onClick={() => void handleConnectionDecision(conn._id, 'accept', true)}
+                                      className="min-h-[40px] px-4 py-2 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:border-emerald-500 disabled:opacity-50"
+                                    >
+                                      Accept & Share Confidential Details
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={respondingId === conn._id}
+                                    onClick={() => void handleConnectionDecision(conn._id, 'decline', false)}
+                                    className="min-h-[40px] px-4 py-2 rounded-full border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
+                                  >
+                                    Decline
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -1231,33 +1417,78 @@ export default function DashboardPage() {
                     ) : (
                       <div className="space-y-4">
                         <FilterPills
-                          label="Filter outgoing requests by status"
+                          label="Filter outgoing requests by connection status"
                           options={buildStatusOptions(outgoingConnections, CONNECTION_STATUSES)}
                           value={outgoingFilter}
                           onChange={setOutgoingFilter}
                         />
-                        {visibleOutgoing.length === 0 && (
-                          <p className="text-sm text-slate-500">No requests have this status.</p>
-                        )}
-                        {visibleOutgoing.map((conn) => (
-                          <div key={conn._id} className="rounded-2xl border border-slate-200 p-4 space-y-2">
-                            <div className="flex items-center justify-between">
-                              <div className="font-bold text-slate-900">
-                                To: {conn.recipientId?.fullName || 'Listing Owner'}
-                              </div>
-                              <ConnectionStatusBadge status={conn.status} />
-                            </div>
-                            {conn.opportunityId && (
-                              <Link
-                                href={`/opportunities/${conn.opportunityId.slug}`}
-                                className="block text-xs font-semibold text-[#1c59df] hover:underline"
-                              >
-                                {displayTitle(conn.opportunityId.title)}
-                              </Link>
-                            )}
-                            <p className="text-sm text-slate-600">{conn.introMessage}</p>
+                        {outgoingHasEnquiryStatus && (
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-semibold text-slate-600">Enquiry status</p>
+                            <FilterPills
+                              label="Filter outgoing requests by enquiry status"
+                              options={buildEnquiryFilterOptions(outgoingConnections)}
+                              value={outgoingEnquiryFilter}
+                              onChange={setOutgoingEnquiryFilter}
+                            />
                           </div>
-                        ))}
+                        )}
+                        {visibleOutgoing.length === 0 && (
+                          <p className="text-sm text-slate-500">No requests match the selected filters.</p>
+                        )}
+                        {visibleOutgoing.map((conn) => {
+                          const history = getEnquiryHistory(conn);
+                          return (
+                            <div key={conn._id} className="rounded-2xl border border-slate-200 p-4 space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="font-bold text-slate-900">
+                                  To: {conn.recipientId?.fullName || 'Listing Owner'}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <ConnectionStatusBadge status={conn.status} />
+                                  {conn.enquiryStatus && (
+                                    <EnquiryStatusBadge status={conn.enquiryStatus} />
+                                  )}
+                                </div>
+                              </div>
+                              {conn.opportunityId && (
+                                <Link
+                                  href={`/opportunities/${conn.opportunityId.slug}`}
+                                  className="block text-xs font-semibold text-[#1c59df] hover:underline"
+                                >
+                                  {displayTitle(conn.opportunityId.title)}
+                                </Link>
+                              )}
+                              <p className="text-sm text-slate-600">{conn.introMessage}</p>
+                              {history.length > 0 && (
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                  <p className="text-xs font-semibold text-slate-700">
+                                    Status history
+                                  </p>
+                                  <ul className="mt-1.5 space-y-1 text-xs text-slate-600">
+                                    {history.map((entry, idx) => {
+                                      const ts = entry.changedAt ?? entry.updatedAt ?? entry.createdAt;
+                                      const label =
+                                        ENQUIRY_STATUSES[entry.status as EnquiryStatus]?.label ??
+                                        entry.status.replace(/_/g, ' ');
+                                      return (
+                                        <li
+                                          key={`${conn._id}-out-hist-${idx}`}
+                                          className="flex items-center justify-between gap-2"
+                                        >
+                                          <span className="font-medium text-navy-900">{label}</span>
+                                          <span className="text-slate-500">
+                                            {ts ? new Date(ts).toLocaleDateString() : '—'}
+                                          </span>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

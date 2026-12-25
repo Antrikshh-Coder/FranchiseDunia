@@ -166,3 +166,44 @@ export function decideAdminEvent(
     }
   );
 }
+
+/** POST /auth/verify-email — verify a user's email address with a one-time token. */
+export function verifyEmail(
+  verificationToken: string
+): Promise<ApiSuccessResponse<{ verified?: boolean; message?: string }>> {
+  return apiFetch<{ verified?: boolean; message?: string }>('/auth/verify-email', {
+    method: 'POST',
+    body: JSON.stringify({ token: verificationToken }),
+  });
+}
+
+/** POST /auth/resend-verification — resend verification email for the signed-in user. */
+export function resendVerificationEmail(
+  authToken?: string | null
+): Promise<ApiSuccessResponse<{ sent?: boolean; message?: string }>> {
+  return apiFetch<{ sent?: boolean; message?: string }>('/auth/resend-verification', {
+    method: 'POST',
+    token: authToken,
+  });
+}
+
+/** POST /auth/forgot-password — request a password reset email. */
+export function forgotPassword(
+  email: string
+): Promise<ApiSuccessResponse<{ sent?: boolean; message?: string }>> {
+  return apiFetch<{ sent?: boolean; message?: string }>('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** POST /auth/reset-password — set a new password using a one-time reset token. */
+export function resetPassword(
+  resetToken: string,
+  password: string
+): Promise<ApiSuccessResponse<{ reset?: boolean; message?: string }>> {
+  return apiFetch<{ reset?: boolean; message?: string }>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token: resetToken, password }),
+  });
+}

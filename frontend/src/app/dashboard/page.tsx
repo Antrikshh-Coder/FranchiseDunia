@@ -41,6 +41,7 @@ import { formatFinancialRange, formatOpportunityTypeLabel } from '@/lib/formatte
 import { PUBLICATION_STATUS, displayTitle, isDemoRecord } from '@/lib/listings';
 import {
   formatSprintApiError,
+  resendVerificationEmail,
   updateOpportunityStatus,
   type OwnerListingActionStatus,
 } from '@/lib/sprintApi';
@@ -233,6 +234,8 @@ export default function DashboardPage() {
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [listingActionId, setListingActionId] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<OpportunityItem | null>(null);
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   const loadWorkspaceData = useCallback(async () => {
     if (!user) return;
@@ -286,6 +289,27 @@ export default function DashboardPage() {
       void loadWorkspaceData();
     }
   }, [user, loadWorkspaceData]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
+  const handleResendVerification = async () => {
+    setResendingEmail(true);
+    try {
+      await resendVerificationEmail(token);
+      toast.success('Verification email sent. Check your inbox.');
+      setResendCooldown(60);
+    } catch (err) {
+      toast.error(formatSprintApiError(err, 'Could not resend verification email.'));
+    } finally {
+      setResendingEmail(false);
+    }
+  };
 
   useEffect(() => {
     if (verifTargetType === 'organization' && organizations.length > 0 && !verifTargetId) {
@@ -608,6 +632,29 @@ export default function DashboardPage() {
           </div>
 
           {/* Feedback Banners */}
+          {user.emailVerified === false && (
+            <div
+              role="status"
+              className="mt-5 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <p>
+                  <strong className="font-semibold">Verify your email address.</strong> Check your inbox for the verification link to unlock full account security.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={resendingEmail || resendCooldown > 0}
+                onClick={() => void handleResendVerification()}
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-full border border-amber-400 bg-white px-4 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-60"
+              >
+                {resendingEmail && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend verification email'}
+              </button>
+            </div>
+          )}
+
           {errorBanner && (
             <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 flex items-center justify-between gap-4">
               <span>{errorBanner}</span>

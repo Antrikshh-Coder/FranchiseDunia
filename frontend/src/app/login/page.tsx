@@ -9,10 +9,18 @@ import { Navbar } from '@/components/navigation/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { ApiClientError } from '@/lib/api';
 
+function getSafeRedirect(raw: string | null): string {
+  if (!raw) return '/dashboard';
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+    return '/dashboard';
+  }
+  return raw;
+}
+
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get('redirect') || '/dashboard';
+  const redirectPath = getSafeRedirect(searchParams.get('redirect'));
   const { login } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -71,14 +79,19 @@ function LoginFormContent() {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Email Address</label>
+              <label htmlFor="login-email" className="block text-xs font-semibold text-navy-900">
+                Email Address
+              </label>
               <div className="relative mt-1.5">
                 <Mail
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                   aria-hidden="true"
                 />
                 <input
+                  id="login-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -89,14 +102,27 @@ function LoginFormContent() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Password</label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="login-password" className="block text-xs font-semibold text-navy-900">
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-semibold text-royal-600 hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative mt-1.5">
                 <KeyRound
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                   aria-hidden="true"
                 />
                 <input
+                  id="login-password"
+                  name="password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

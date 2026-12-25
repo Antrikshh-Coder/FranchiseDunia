@@ -65,3 +65,104 @@ export function updateOpportunityStatus<T = { opportunity: { _id: string; slug: 
     body: JSON.stringify({ status }),
   });
 }
+
+export type ModerationDecision = 'approve' | 'reject' | 'request_changes';
+
+export interface AdminModerationDecisionPayload {
+  decision: ModerationDecision;
+  reason?: string;
+}
+
+export interface AdminOpportunityItem {
+  _id: string;
+  slug: string;
+  title: string;
+  opportunityType: string;
+  sector?: string;
+  summary?: string;
+  description?: string;
+  country: string;
+  city?: string;
+  currency: string;
+  financialMinMinor: number;
+  financialMaxMinor: number;
+  status: string;
+  moderationReason?: string | null;
+  isSampleSeed?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  ownerUserId?: { _id?: string; fullName?: string; email?: string } | string | null;
+  organizationId?: { _id?: string; name?: string } | string | null;
+}
+
+export interface AdminEventItem {
+  _id: string;
+  slug: string;
+  title: string;
+  category?: string;
+  format?: string;
+  summary?: string;
+  description?: string;
+  country: string;
+  city?: string;
+  venueName?: string;
+  startAt?: string;
+  endAt?: string;
+  status: string;
+  moderationReason?: string | null;
+  isSampleSeed?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  organiserUserId?: { _id?: string; fullName?: string; email?: string } | string | null;
+  organizationId?: { _id?: string; name?: string } | string | null;
+}
+
+/** GET /admin/opportunities?status=... — moderation queue for listings. */
+export function listAdminOpportunities(
+  status: string,
+  token?: string | null
+): Promise<ApiSuccessResponse<{ items: AdminOpportunityItem[] }>> {
+  const qs = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+  return apiFetch<{ items: AdminOpportunityItem[] }>(`/admin/opportunities${qs}`, { token });
+}
+
+/** POST /admin/opportunities/:id/decision — approve, reject, or request changes on a listing. */
+export function decideAdminOpportunity(
+  id: string,
+  payload: AdminModerationDecisionPayload,
+  token?: string | null
+): Promise<ApiSuccessResponse<{ opportunity: AdminOpportunityItem }>> {
+  return apiFetch<{ opportunity: AdminOpportunityItem }>(
+    `/admin/opportunities/${encodeURIComponent(id)}/decision`,
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+/** GET /admin/events?status=... — moderation queue for events. */
+export function listAdminEvents(
+  status: string,
+  token?: string | null
+): Promise<ApiSuccessResponse<{ items: AdminEventItem[] }>> {
+  const qs = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+  return apiFetch<{ items: AdminEventItem[] }>(`/admin/events${qs}`, { token });
+}
+
+/** POST /admin/events/:id/decision — approve, reject, or request changes on an event. */
+export function decideAdminEvent(
+  id: string,
+  payload: AdminModerationDecisionPayload,
+  token?: string | null
+): Promise<ApiSuccessResponse<{ event: AdminEventItem }>> {
+  return apiFetch<{ event: AdminEventItem }>(
+    `/admin/events/${encodeURIComponent(id)}/decision`,
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    }
+  );
+}

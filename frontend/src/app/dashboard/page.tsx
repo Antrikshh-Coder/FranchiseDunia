@@ -819,22 +819,22 @@ export default function DashboardPage() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">My Opportunities</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">My Opportunities</div>
                       <div className="mt-2 text-3xl font-bold text-[#0f2650]">{myListings.length}</div>
                       <p className="mt-1 text-xs text-slate-500">Published or draft listings owned by your account</p>
                     </div>
                     <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Pending Requests</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending Requests</div>
                       <div className="mt-2 text-3xl font-bold text-[#1c59df]">{pendingIncomingCount}</div>
                       <p className="mt-1 text-xs text-slate-500">Incoming introductions awaiting your decision</p>
                     </div>
                     <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Threads</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Threads</div>
                       <div className="mt-2 text-3xl font-bold text-[#0f2650]">{conversations.length}</div>
                       <p className="mt-1 text-xs text-slate-500">1:1 conversations unlocked via accepted requests</p>
                     </div>
                     <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Event Passes</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Event Passes</div>
                       <div className="mt-2 text-3xl font-bold text-emerald-600">{registrations.length}</div>
                       <p className="mt-1 text-xs text-slate-500">Confirmed free RSVP passes with pass codes</p>
                     </div>
@@ -854,19 +854,19 @@ export default function DashboardPage() {
                       </div>
                       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                         <div>
-                          <dt className="text-slate-400 text-xs uppercase font-semibold">Full Name</dt>
+                          <dt className="text-slate-500 text-xs uppercase font-semibold">Full Name</dt>
                           <dd className="text-slate-900 font-medium mt-0.5">{user.fullName}</dd>
                         </div>
                         <div>
-                          <dt className="text-slate-400 text-xs uppercase font-semibold">Email</dt>
+                          <dt className="text-slate-500 text-xs uppercase font-semibold">Email</dt>
                           <dd className="text-slate-900 font-medium mt-0.5">{user.email}</dd>
                         </div>
                         <div>
-                          <dt className="text-slate-400 text-xs uppercase font-semibold">Country</dt>
+                          <dt className="text-slate-500 text-xs uppercase font-semibold">Country</dt>
                           <dd className="text-slate-900 font-medium mt-0.5">{user.country || 'Not specified'}</dd>
                         </div>
                         <div>
-                          <dt className="text-slate-400 text-xs uppercase font-semibold">Roles</dt>
+                          <dt className="text-slate-500 text-xs uppercase font-semibold">Roles</dt>
                           <dd className="text-slate-900 font-medium mt-0.5 capitalize">
                             {user.roles.map((r) => r.replace(/_/g, ' ')).join(', ')}
                           </dd>
@@ -1214,7 +1214,7 @@ export default function DashboardPage() {
                             </h3>
                             {reg.eventId && (
                               <div className="mt-1.5 text-xs text-slate-600 flex items-center gap-2">
-                                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                                <Calendar className="w-3.5 h-3.5 text-slate-500" />
                                 {new Date(reg.eventId.startAt).toLocaleDateString()} · {reg.eventId.city}, {reg.eventId.country}
                               </div>
                             )}
@@ -1499,7 +1499,7 @@ export default function DashboardPage() {
               {activeTab === 'messages' && (
                 <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-3 min-h-[460px]">
                   <div className="border-b md:border-b-0 md:border-r border-slate-200 p-4 space-y-2">
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400 px-2 pb-2">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 px-2 pb-2">
                       Conversations ({conversations.length})
                     </h2>
                     {conversations.length === 0 ? (
@@ -1576,7 +1576,7 @@ export default function DashboardPage() {
                                     <div>{msg.body}</div>
                                     <div
                                       className={`mt-1 text-xs ${
-                                        isMine ? 'text-sky-100' : 'text-slate-400'
+                                        isMine ? 'text-sky-100' : 'text-slate-500'
                                       }`}
                                     >
                                       {new Date(msg.createdAt).toLocaleTimeString([], {

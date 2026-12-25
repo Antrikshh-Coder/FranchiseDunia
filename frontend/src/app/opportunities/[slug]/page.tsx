@@ -11,7 +11,6 @@ import {
   Send,
   ShieldCheck,
   Unlock,
-  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -19,6 +18,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
 import { DemoBadge } from '@/components/ui/DemoBadge';
+import { Dialog } from '@/components/ui/Dialog';
 import { WhatsAppShareButton } from '@/components/ui/WhatsAppShareButton';
 import { useAuth } from '@/context/AuthContext';
 import { DEMO_OPPORTUNITIES } from '@/data/demoMarketplace';
@@ -442,87 +442,75 @@ export default function OpportunityDetailPage() {
       </main>
 
       {/* Connection Request Modal */}
-      {connectOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="connect-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/75 p-4 backdrop-blur-sm"
-        >
-          <div className="relative w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+      <Dialog
+        open={connectOpen}
+        onClose={() => setConnectOpen(false)}
+        title="Connect With Listing Owner"
+        description="Send a structured introduction. Once accepted, 1:1 messaging unlocks in your dashboard."
+        busy={submitting}
+      >
+        {connectError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700"
+          >
+            {connectError}
+          </div>
+        )}
+
+        <form onSubmit={handleSendConnection} className="space-y-4">
+          <div>
+            <label htmlFor="connect-role" className="block text-xs font-semibold text-navy-900">
+              Your Role
+            </label>
+            <select
+              id="connect-role"
+              value={roleContext}
+              onChange={(e) => setRoleContext(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-ice-50/50 px-3 py-2.5 text-sm text-navy-900"
+            >
+              <option value="investor">Investor / Franchise Buyer</option>
+              <option value="entrepreneur">Entrepreneur</option>
+              <option value="strategic_partner">Strategic Partner</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="connect-message" className="block text-xs font-semibold text-navy-900">
+              Introductory Message (min 10 chars)
+            </label>
+            <textarea
+              id="connect-message"
+              required
+              minLength={10}
+              rows={4}
+              value={introMessage}
+              onChange={(e) => setIntroMessage(e.target.value)}
+              placeholder="Share your background, target city/region, and timeline..."
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-ice-50/50 p-3 text-sm text-navy-900 placeholder:text-slate-500 focus:border-electric-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap justify-end gap-3">
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setConnectOpen(false)}
-              aria-label="Close connection modal"
-              className="absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100"
+              className="min-h-[40px] rounded-full border border-slate-200 px-5 py-2 text-sm font-semibold text-navy-900 disabled:opacity-50"
             >
-              <X className="h-5 w-5" />
+              Cancel
             </button>
-
-            <h2 id="connect-modal-title" className="font-display text-2xl font-bold text-navy-900">
-              Connect With Listing Owner
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Send a structured introduction. Once accepted, 1:1 messaging unlocks in your
-              dashboard.
-            </p>
-
-            {connectError && (
-              <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
-                {connectError}
-              </div>
-            )}
-
-            <form onSubmit={handleSendConnection} className="mt-5 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-navy-900">Your Role</label>
-                <select
-                  value={roleContext}
-                  onChange={(e) => setRoleContext(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-ice-50/50 px-3 py-2.5 text-sm text-navy-900"
-                >
-                  <option value="investor">Investor / Franchise Buyer</option>
-                  <option value="entrepreneur">Entrepreneur</option>
-                  <option value="strategic_partner">Strategic Partner</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-navy-900">
-                  Introductory Message (min 10 chars)
-                </label>
-                <textarea
-                  required
-                  minLength={10}
-                  rows={4}
-                  value={introMessage}
-                  onChange={(e) => setIntroMessage(e.target.value)}
-                  placeholder="Share your background, target city/region, and timeline..."
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-ice-50/50 p-3 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setConnectOpen(false)}
-                  className="rounded-full border border-slate-200 px-5 py-2 text-sm font-semibold text-navy-900"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-royal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-navy-900 disabled:opacity-60"
-                >
-                  {submitting ? 'Sending...' : 'Send Request'}
-                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            </form>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-royal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-navy-900 disabled:opacity-60"
+            >
+              {submitting ? 'Sending...' : 'Send Request'}
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </div>
-        </div>
-      )}
+        </form>
+      </Dialog>
 
       <Footer />
     </div>

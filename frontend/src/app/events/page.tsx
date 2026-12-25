@@ -10,7 +10,6 @@ import {
   Plus,
   Search,
   Users,
-  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -18,6 +17,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
 import { DemoBadge } from '@/components/ui/DemoBadge';
+import { Dialog } from '@/components/ui/Dialog';
 import { WhatsAppShareButton } from '@/components/ui/WhatsAppShareButton';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -193,43 +193,46 @@ export default function EventsPage() {
           </div>
 
           <div className="mt-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:grid-cols-12">
-            <label className="relative sm:col-span-5">
+            <label htmlFor="events-search" className="relative sm:col-span-5">
               <span className="sr-only">Search events</span>
               <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                 aria-hidden="true"
               />
               <input
+                id="events-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search event title or category..."
-                className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 placeholder:text-slate-500 focus:border-electric-500 focus:bg-white focus:outline-none"
               />
             </label>
 
-            <label className="relative sm:col-span-4">
+            <label htmlFor="events-city" className="relative sm:col-span-4">
               <span className="sr-only">Filter by city</span>
               <MapPin
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                 aria-hidden="true"
               />
               <input
+                id="events-city"
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="City (e.g. Mumbai, London, Singapore)"
-                className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 placeholder:text-slate-500 focus:border-electric-500 focus:bg-white focus:outline-none"
               />
             </label>
 
-            <label className="relative sm:col-span-3">
+            <label htmlFor="events-format" className="relative sm:col-span-3">
               <span className="sr-only">Filter by format</span>
               <Globe
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                 aria-hidden="true"
               />
               <select
+                id="events-format"
                 value={format}
                 onChange={(e) =>
                   setFormat(e.target.value as 'all' | 'in_person' | 'virtual' | 'hybrid')
@@ -252,7 +255,7 @@ export default function EventsPage() {
             </div>
           ) : events.length === 0 ? (
             <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-card">
-              <Calendar className="mx-auto h-10 w-10 text-slate-400" aria-hidden="true" />
+              <Calendar className="mx-auto h-10 w-10 text-slate-500" aria-hidden="true" />
               <h2 className="mt-4 font-display text-xl font-bold text-navy-900">
                 No events match your search
               </h2>
@@ -383,76 +386,64 @@ export default function EventsPage() {
       </main>
 
       {/* Free RSVP Modal */}
-      {rsvpEvent && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/75 p-4 backdrop-blur-sm"
-        >
-          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+      <Dialog
+        open={Boolean(rsvpEvent)}
+        onClose={() => setRsvpEvent(null)}
+        title="Confirm Free RSVP"
+        description={rsvpEvent ? displayTitle(rsvpEvent.title) : undefined}
+        maxWidthClassName="max-w-md"
+      >
+        {rsvpError && (
+          <div role="alert" className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            {rsvpError}
+          </div>
+        )}
+
+        <form onSubmit={handleConfirmRsvp} className="space-y-4">
+          <label htmlFor="rsvp-share-profile" className="flex items-start gap-2 text-xs text-slate-700">
+            <input
+              id="rsvp-share-profile"
+              type="checkbox"
+              checked={shareProfile}
+              onChange={(e) => setShareProfile(e.target.checked)}
+              className="mt-0.5 rounded border-slate-300 text-royal-600"
+            />
+            <span>
+              Consent to share my member profile with the event organiser for attendee networking.
+            </span>
+          </label>
+
+          <div>
+            <label htmlFor="rsvp-notes" className="block text-xs font-semibold text-navy-900">
+              Optional Attendee Note
+            </label>
+            <input
+              id="rsvp-notes"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Topics or brands you are interested in meeting..."
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm placeholder:text-slate-500"
+            />
+          </div>
+
+          <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
               onClick={() => setRsvpEvent(null)}
-              aria-label="Close RSVP modal"
-              className="absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100"
+              className="min-h-[40px] rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-navy-900"
             >
-              <X className="h-5 w-5" />
+              Cancel
             </button>
-            <h2 className="font-display text-xl font-bold text-navy-900">Confirm Free RSVP</h2>
-            <p className="mt-1 text-xs text-slate-600">{displayTitle(rsvpEvent.title)}</p>
-
-            {rsvpError && (
-              <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                {rsvpError}
-              </div>
-            )}
-
-            <form onSubmit={handleConfirmRsvp} className="mt-4 space-y-4">
-              <label className="flex items-start gap-2 text-xs text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={shareProfile}
-                  onChange={(e) => setShareProfile(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-royal-600"
-                />
-                <span>
-                  Consent to share my member profile with the event organiser for attendee
-                  networking.
-                </span>
-              </label>
-
-              <div>
-                <label className="block text-xs font-semibold text-navy-900">
-                  Optional Attendee Note
-                </label>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Topics or brands you are interested in meeting..."
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRsvpEvent(null)}
-                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-full bg-royal-600 px-5 py-2 text-xs font-semibold text-white hover:bg-navy-900"
-                >
-                  Confirm RSVP
-                </button>
-              </div>
-            </form>
+            <button
+              type="submit"
+              className="min-h-[40px] rounded-full bg-royal-600 px-5 py-2 text-xs font-semibold text-white hover:bg-navy-900"
+            >
+              Confirm RSVP
+            </button>
           </div>
-        </div>
-      )}
+        </form>
+      </Dialog>
 
       <Footer />
     </div>

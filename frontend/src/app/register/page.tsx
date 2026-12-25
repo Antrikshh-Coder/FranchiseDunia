@@ -103,78 +103,102 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-navy-900">Full Name</label>
+                <label htmlFor="register-name" className="block text-xs font-semibold text-navy-900">
+                  Full Name
+                </label>
                 <div className="relative mt-1.5">
                   <User
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                     aria-hidden="true"
                   />
                   <input
+                    id="register-name"
+                    name="fullName"
                     type="text"
+                    autoComplete="name"
                     required
                     minLength={2}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Alex Morgan"
-                    className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 placeholder:text-slate-500 focus:border-electric-500 focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-navy-900">Country</label>
+                <label
+                  htmlFor="register-country"
+                  className="block text-xs font-semibold text-navy-900"
+                >
+                  Country
+                </label>
                 <div className="relative mt-1.5">
                   <Globe
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                     aria-hidden="true"
                   />
                   <input
+                    id="register-country"
+                    name="country"
                     type="text"
+                    autoComplete="country-name"
                     required
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
                     placeholder="India, United Kingdom..."
-                    className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 placeholder:text-slate-500 focus:border-electric-500 focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Email Address</label>
+              <label htmlFor="register-email" className="block text-xs font-semibold text-navy-900">
+                Email Address
+              </label>
               <div className="relative mt-1.5">
                 <Mail
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                   aria-hidden="true"
                 />
                 <input
+                  id="register-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 placeholder:text-slate-500 focus:border-electric-500 focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-navy-900">
+              <label
+                htmlFor="register-password"
+                className="block text-xs font-semibold text-navy-900"
+              >
                 Password (min 8 chars)
               </label>
               <div className="relative mt-1.5">
                 <KeyRound
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
                   aria-hidden="true"
                 />
                 <input
+                  id="register-password"
+                  name="password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Create a strong password"
-                  className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-ice-50/50 py-2.5 pl-10 pr-3 text-sm text-navy-900 placeholder:text-slate-500 focus:border-electric-500 focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
@@ -204,8 +228,9 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <label className="flex items-start gap-2.5 pt-1 text-xs text-slate-600">
+            <label htmlFor="register-terms" className="flex items-start gap-2.5 pt-1 text-xs text-slate-600">
               <input
+                id="register-terms"
                 type="checkbox"
                 checked={acceptedTerms}
                 onChange={(e) => setAcceptedTerms(e.target.checked)}

@@ -116,7 +116,7 @@ export function ProjectIntroSection() {
                   directoryLive === 'live'
                     ? 'text-emerald-600'
                     : directoryLive === 'checking'
-                      ? 'text-slate-400'
+                      ? 'text-slate-500'
                       : 'text-sky-600'
                 }`}
                 aria-hidden="true"

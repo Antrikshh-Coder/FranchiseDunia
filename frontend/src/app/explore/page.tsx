@@ -474,8 +474,8 @@ function ExploreContent() {
 
         {/* Filter Bar */}
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-          <div className="grid gap-3 md:grid-cols-12 md:items-center">
-            <label htmlFor="explore-search" className="relative md:col-span-4">
+          <div className="grid gap-3 md:grid-cols-12 lg:items-center">
+            <label htmlFor="explore-search" className="relative md:col-span-12 lg:col-span-4">
               <span className="sr-only">Search keyword</span>
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
@@ -491,7 +491,7 @@ function ExploreContent() {
               />
             </label>
 
-            <label htmlFor="explore-category" className="relative md:col-span-3">
+            <label htmlFor="explore-category" className="relative md:col-span-4 lg:col-span-3">
               <span className="sr-only">Filter by category</span>
               <Layers
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
@@ -511,7 +511,7 @@ function ExploreContent() {
               </select>
             </label>
 
-            <label htmlFor="explore-country" className="relative md:col-span-2">
+            <label htmlFor="explore-country" className="relative md:col-span-4 lg:col-span-2">
               <span className="sr-only">Filter by country</span>
               <Globe
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
@@ -533,7 +533,7 @@ function ExploreContent() {
 
             <label
               htmlFor="explore-verified"
-              className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-ice-50/50 px-3 py-2 text-xs font-semibold text-navy-900 md:col-span-2"
+              className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-ice-50/50 px-3 py-2 text-xs font-semibold text-navy-900 md:col-span-3 lg:col-span-2"
             >
               <input
                 id="explore-verified"
@@ -550,7 +550,7 @@ function ExploreContent() {
               onClick={handleReset}
               aria-label="Reset filters"
               title="Reset filters"
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-navy-900 transition hover:bg-ice-100 md:col-span-1"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-navy-900 transition hover:bg-ice-100 md:col-span-1 lg:col-span-1"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
             </button>

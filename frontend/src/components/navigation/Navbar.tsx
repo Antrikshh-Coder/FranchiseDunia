@@ -285,14 +285,14 @@ export function Navbar() {
         <div className="mx-auto mt-2 max-w-3xl rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-glass backdrop-blur-xl">
           <form onSubmit={handleQuickSearch} className="grid gap-2 sm:grid-cols-12 sm:items-center">
             <div className="relative flex items-center sm:col-span-6">
-              <Search className="ml-2 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              <Search className="ml-2 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
               <input
                 type="search"
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
                 placeholder="Search keyword, franchise brand, sector..."
                 aria-label="Search opportunities"
-                className="w-full bg-transparent px-2.5 py-2 text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none"
+                className="w-full bg-transparent px-2.5 py-2 text-sm text-navy-900 placeholder:text-slate-500 focus:outline-none"
                 autoFocus
               />
             </div>

@@ -32,7 +32,7 @@ export function HeroSearchBar() {
         <label className="relative flex items-center sm:col-span-5">
           <span className="sr-only">Keyword</span>
           <Search
-            className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400"
+            className="pointer-events-none absolute left-3 h-4 w-4 text-slate-500"
             aria-hidden="true"
           />
           <input
@@ -40,14 +40,14 @@ export function HeroSearchBar() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Keyword (e.g. coffee, SaaS)"
-            className="w-full rounded-xl bg-white/80 py-2.5 pl-9 pr-3 text-sm text-navy-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-electric-500/40"
+            className="w-full rounded-xl bg-white/80 py-2.5 pl-9 pr-3 text-sm text-navy-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-electric-500/40"
           />
         </label>
 
         <label className="relative flex items-center sm:col-span-3">
           <span className="sr-only">Opportunity category</span>
           <Layers
-            className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400"
+            className="pointer-events-none absolute left-3 h-4 w-4 text-slate-500"
             aria-hidden="true"
           />
           <select
@@ -68,7 +68,7 @@ export function HeroSearchBar() {
         <label className="relative flex items-center sm:col-span-2">
           <span className="sr-only">Country</span>
           <Globe
-            className="pointer-events-none absolute left-2.5 h-4 w-4 text-slate-400"
+            className="pointer-events-none absolute left-2.5 h-4 w-4 text-slate-500"
             aria-hidden="true"
           />
           <select

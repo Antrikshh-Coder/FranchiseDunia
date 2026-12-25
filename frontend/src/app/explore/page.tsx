@@ -684,14 +684,14 @@ function ExploreContent() {
                       </p>
 
                       <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           {!usingFallback && (
                             <>
                               <button
                                 type="button"
                                 onClick={() => void toggleSave(item._id)}
                                 title={isSaved ? 'Remove bookmark' : 'Save opportunity'}
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                                className={`inline-flex min-h-[40px] items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                                   isSaved
                                     ? 'border-royal-600 bg-ice-100 text-royal-600'
                                     : 'border-slate-200 text-slate-600 hover:border-electric-400'
@@ -707,7 +707,7 @@ function ExploreContent() {
                               <button
                                 type="button"
                                 onClick={() => toggleCompare(item._id)}
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                                className={`inline-flex min-h-[40px] items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                                   isSelectedCompare
                                     ? 'border-navy-900 bg-navy-900 text-white'
                                     : 'border-slate-200 text-slate-600 hover:border-electric-400'
@@ -726,7 +726,7 @@ function ExploreContent() {
 
                         <Link
                           href={`/opportunities/${encodeURIComponent(item.slug)}`}
-                          className="inline-flex items-center gap-1 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition hover:bg-royal-600 hover:text-white"
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition hover:bg-royal-600 hover:text-white"
                         >
                           Details
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -316,7 +316,7 @@ export function ProjectIntroSection() {
                   <h4 className="mt-3 font-display text-base font-bold text-navy-900">
                     Side-by-Side Franchise Metrics
                   </h4>
-                  <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 text-xs">
+                  <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200 text-xs">
                     <table className="w-full text-left">
                       <thead className="bg-ice-50 text-slate-600">
                         <tr>

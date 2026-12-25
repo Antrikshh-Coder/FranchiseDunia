@@ -192,8 +192,8 @@ export default function EventsPage() {
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:grid-cols-12">
-            <label htmlFor="events-search" className="relative sm:col-span-5">
+          <div className="mt-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card md:grid-cols-12">
+            <label htmlFor="events-search" className="relative md:col-span-5">
               <span className="sr-only">Search events</span>
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
@@ -209,7 +209,7 @@ export default function EventsPage() {
               />
             </label>
 
-            <label htmlFor="events-city" className="relative sm:col-span-4">
+            <label htmlFor="events-city" className="relative md:col-span-4">
               <span className="sr-only">Filter by city</span>
               <MapPin
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
@@ -225,7 +225,7 @@ export default function EventsPage() {
               />
             </label>
 
-            <label htmlFor="events-format" className="relative sm:col-span-3">
+            <label htmlFor="events-format" className="relative md:col-span-3">
               <span className="sr-only">Filter by format</span>
               <Globe
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
@@ -343,7 +343,7 @@ export default function EventsPage() {
                           href={evt.externalRegistrationUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-navy-900 hover:border-electric-400"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
                         >
                           External Paid Registration
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -353,7 +353,7 @@ export default function EventsPage() {
                           type="button"
                           onClick={() => handleOpenRsvp(evt)}
                           disabled={usingFallback}
-                          className="rounded-full bg-royal-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-navy-900 disabled:opacity-50"
+                          className="min-h-[40px] rounded-full bg-royal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-navy-900 disabled:opacity-50"
                         >
                           Register / Free RSVP
                         </button>
@@ -364,7 +364,7 @@ export default function EventsPage() {
                             type="button"
                             onClick={() => downloadIcs({ ...evt, title: displayTitle(evt.title) })}
                             aria-label={`Add ${displayTitle(evt.title)} to calendar`}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-900 hover:border-electric-400"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
                           >
                             <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             Calendar
@@ -372,7 +372,7 @@ export default function EventsPage() {
                           <WhatsAppShareButton
                             title={displayTitle(evt.title)}
                             path={`/events?event=${encodeURIComponent(evt.slug)}`}
-                            className="!px-3 !py-1.5"
+                            className="min-h-[40px] !px-3 !py-2"
                           />
                         </div>
                       )}

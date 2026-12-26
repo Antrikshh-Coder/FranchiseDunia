@@ -6,9 +6,11 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
+import { ComingSoonPanel } from '@/components/ui/ComingSoonPanel';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { ApiClientError } from '@/lib/api';
+import { isFeatureEnabled } from '@/lib/features';
 import { formatSprintApiError, resendVerificationEmail, verifyEmail } from '@/lib/sprintApi';
 
 type VerifyState = 'verifying' | 'success' | 'expired' | 'unavailable' | 'missing' | 'error';
@@ -177,9 +179,20 @@ export default function VerifyEmailPage() {
       <div className="bg-gradient-to-b from-[#EDF4FD] to-ice-50">
         <Navbar />
       </div>
-      <Suspense fallback={<div className="flex-1 py-16 text-center text-sm">Loading...</div>}>
-        <VerifyEmailContent />
-      </Suspense>
+      {isFeatureEnabled('emailVerification') ? (
+        <Suspense fallback={<div className="flex-1 py-16 text-center text-sm">Loading...</div>}>
+          <VerifyEmailContent />
+        </Suspense>
+      ) : (
+        <main className="flex flex-1 items-center justify-center px-4 py-12">
+          <ComingSoonPanel
+            title="Email verification is coming soon"
+            message="You do not need to verify your email yet. You can sign in and use your account now."
+            primary={{ href: '/login', label: 'Sign in' }}
+            secondary={{ href: '/explore', label: 'Explore opportunities' }}
+          />
+        </main>
+      )}
       <Footer />
     </div>
   );

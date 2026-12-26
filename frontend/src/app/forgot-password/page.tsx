@@ -5,10 +5,35 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
+import { ComingSoonPanel } from '@/components/ui/ComingSoonPanel';
 import { ApiClientError } from '@/lib/api';
+import { isFeatureEnabled } from '@/lib/features';
 import { forgotPassword } from '@/lib/sprintApi';
 
+function ForgotPasswordUnavailable() {
+  return (
+    <div className="flex min-h-screen flex-col bg-ice-50">
+      <div className="bg-gradient-to-b from-[#EDF4FD] to-ice-50">
+        <Navbar />
+      </div>
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <ComingSoonPanel
+          title="Password reset is coming soon"
+          message="You cannot reset a password online yet. Contact us and we will help you with your account."
+          primary={{ href: '/contact', label: 'Contact us' }}
+          secondary={{ href: '/login', label: 'Back to sign in' }}
+        />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
 export default function ForgotPasswordPage() {
+  return isFeatureEnabled('passwordReset') ? <ForgotPasswordForm /> : <ForgotPasswordUnavailable />;
+}
+
+function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -129,7 +154,7 @@ export default function ForgotPasswordPage() {
               <p className="pt-2 text-center text-sm text-slate-600">
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1.5 font-semibold text-royal-600 hover:underline"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 font-semibold text-royal-600 hover:underline"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Back to sign in

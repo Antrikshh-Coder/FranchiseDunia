@@ -8,13 +8,21 @@ import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { ApiClientError } from '@/lib/api';
+import { isFeatureEnabled } from '@/lib/features';
 
 function getSafeRedirect(raw: string | null): string {
   if (!raw) return '/dashboard';
-  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+  // Resolve like the browser does, so "//host", "/\host" and "/<tab>/host" cannot leave the site.
+  try {
+    const base = 'http://internal.invalid';
+    const url = new URL(raw, base);
+    if (!raw.startsWith('/') || url.origin !== base || url.pathname.startsWith('//')) {
+      return '/dashboard';
+    }
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
     return '/dashboard';
   }
-  return raw;
 }
 
 function LoginFormContent() {
@@ -106,12 +114,14 @@ function LoginFormContent() {
                 <label htmlFor="login-password" className="block text-xs font-semibold text-navy-900">
                   Password
                 </label>
-                <Link
-                  href="/forgot-password"
-                  className="text-xs font-semibold text-royal-600 hover:underline"
-                >
-                  Forgot password?
-                </Link>
+                {isFeatureEnabled('passwordReset') && (
+                  <Link
+                    href="/forgot-password"
+                    className="-my-2 inline-flex min-h-[40px] items-center text-xs font-semibold text-royal-600 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                )}
               </div>
               <div className="relative mt-1.5">
                 <KeyRound

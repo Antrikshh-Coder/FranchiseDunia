@@ -187,7 +187,6 @@ export function ModerationQueue({ kind, token, onDecisionComplete }: ModerationQ
         await decideAdminEvent(row._id, payload, token);
       }
 
-      setRows((prev) => prev.filter((item) => item._id !== row._id));
       setReasonTarget(null);
       const label =
         decision === 'approve'
@@ -196,7 +195,7 @@ export function ModerationQueue({ kind, token, onDecisionComplete }: ModerationQ
             ? 'rejected'
             : 'sent back for changes';
       toast.success(`${isListings ? 'Listing' : 'Event'} ${label}.`);
-      await onDecisionComplete();
+      await Promise.all([loadQueue(), onDecisionComplete()]);
     } catch (err) {
       toast.error(formatSprintApiError(err, 'Could not submit moderation decision.'));
     } finally {
@@ -295,19 +294,21 @@ export function ModerationQueue({ kind, token, onDecisionComplete }: ModerationQ
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleDecision(row, 'approve')}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                    >
-                      {isBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                      Approve
-                    </button>
+                    {row.status !== 'published' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleDecision(row, 'approve')}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        {isBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        Approve
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={isBusy}

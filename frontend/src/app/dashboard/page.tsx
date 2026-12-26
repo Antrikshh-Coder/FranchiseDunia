@@ -37,6 +37,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { ApiClientError, apiFetch } from '@/lib/api';
 import { downloadIcs } from '@/lib/calendar';
+import { isFeatureEnabled } from '@/lib/features';
 import { formatFinancialRange, formatOpportunityTypeLabel } from '@/lib/formatters';
 import { PUBLICATION_STATUS, displayTitle, isDemoRecord } from '@/lib/listings';
 import {
@@ -254,6 +255,10 @@ const VERIFICATION_BADGE_MAP: Record<string, string> = {
   revoked: 'bg-rose-50 text-rose-700 border-rose-200',
   unverified: 'bg-slate-100 text-slate-600 border-slate-200',
 };
+
+const canManageListings = isFeatureEnabled('listingManagement');
+const canSetEnquiryStatus = isFeatureEnabled('enquiryStatus');
+const canVerifyEmail = isFeatureEnabled('emailVerification');
 
 export default function DashboardPage() {
   const { user, organizations, token, loading: authLoading, logout } = useAuth();
@@ -601,53 +606,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </main>
-        <Dialog
-        open={Boolean(archiveTarget)}
-        onClose={() => {
-          if (!listingActionId) setArchiveTarget(null);
-        }}
-        title="Archive listing?"
-        description="This listing will leave the marketplace and can no longer be edited."
-        busy={Boolean(archiveTarget && listingActionId === archiveTarget._id)}
-      >
-        {archiveTarget && (
-          <div className="space-y-5">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-sm font-semibold text-navy-900">
-                {displayTitle(archiveTarget.title)}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                {formatOpportunityTypeLabel(archiveTarget.opportunityType)} ·{' '}
-                {archiveTarget.city ? `${archiveTarget.city}, ` : ''}
-                {archiveTarget.country}
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                disabled={listingActionId === archiveTarget._id}
-                onClick={() => setArchiveTarget(null)}
-                className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-navy-900 hover:bg-slate-50 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={listingActionId === archiveTarget._id}
-                onClick={() => void handleListingStatusChange(archiveTarget, 'archived')}
-                className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-              >
-                {listingActionId === archiveTarget._id && (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                )}
-                Archive listing
-              </button>
-            </div>
-          </div>
-        )}
-      </Dialog>
-
-      <Footer />
+        <Footer />
       </div>
     );
   }
@@ -738,7 +697,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Feedback Banners */}
-          {user.emailVerified === false && (
+          {canVerifyEmail && user.emailVerified === false && (
             <div
               role="status"
               className="mt-5 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between"
@@ -997,7 +956,7 @@ export default function DashboardPage() {
                                     <div>
                                       <p className="font-semibold">Moderation note</p>
                                       <p className="mt-0.5 text-sm">{item.moderationReason}</p>
-                                      {item.status !== 'archived' && (
+                                      {canManageListings && item.status !== 'archived' && (
                                         <Link
                                           href={`/dashboard/listings/${item._id}/edit`}
                                           className="mt-1.5 inline-block text-xs font-semibold text-navy-900 underline"
@@ -1026,14 +985,14 @@ export default function DashboardPage() {
                                 {item.status === 'published' && (
                                   <Link
                                     href={`/opportunities/${item.slug}`}
-                                    className="font-semibold text-[#1c59df] hover:underline"
+                                    className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap pl-3 font-semibold text-[#1c59df] hover:underline"
                                   >
                                     View →
                                   </Link>
                                 )}
                               </div>
 
-                              {item.status !== 'archived' && (
+                              {canManageListings && item.status !== 'archived' && (
                                 <div className="flex flex-wrap items-center gap-2">
                                   <Link
                                     href={`/dashboard/listings/${item._id}/edit`}
@@ -1171,7 +1130,7 @@ export default function DashboardPage() {
                       <p className="text-sm text-slate-500">Present your pass code at in-person check-in or virtual lobby.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-4">
-                      <Link href="/events" className="text-sm font-semibold text-[#1c59df] hover:underline">
+                      <Link href="/events" className="inline-flex min-h-[40px] items-center text-sm font-semibold text-[#1c59df] hover:underline">
                         Browse All Events →
                       </Link>
                       <Link
@@ -1307,38 +1266,40 @@ export default function DashboardPage() {
                                 {conn.introMessage}
                               </p>
 
-                              <div className="flex flex-wrap items-center gap-2 pt-1">
-                                <label
-                                  htmlFor={selectId}
-                                  className="text-xs font-semibold text-slate-700"
-                                >
-                                  Enquiry status
-                                </label>
-                                <select
-                                  id={selectId}
-                                  value={conn.enquiryStatus ?? ''}
-                                  disabled={updatingEnquiryId === conn._id}
-                                  onChange={(e) =>
-                                    void handleEnquiryStatusChange(conn, e.target.value)
-                                  }
-                                  className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/30 disabled:opacity-60"
-                                >
-                                  <option value="" disabled={Boolean(conn.enquiryStatus)}>
-                                    Not set
-                                  </option>
-                                  {ENQUIRY_STATUS_KEYS.map((key) => (
-                                    <option key={key} value={key}>
-                                      {ENQUIRY_STATUSES[key].label}
+                              {canSetEnquiryStatus && (
+                                <div className="flex flex-wrap items-center gap-2 pt-1">
+                                  <label
+                                    htmlFor={selectId}
+                                    className="text-xs font-semibold text-slate-700"
+                                  >
+                                    Enquiry status
+                                  </label>
+                                  <select
+                                    id={selectId}
+                                    value={conn.enquiryStatus ?? ''}
+                                    disabled={updatingEnquiryId === conn._id}
+                                    onChange={(e) =>
+                                      void handleEnquiryStatusChange(conn, e.target.value)
+                                    }
+                                    className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/30 disabled:opacity-60"
+                                  >
+                                    <option value="" disabled={Boolean(conn.enquiryStatus)}>
+                                      Not set
                                     </option>
-                                  ))}
-                                </select>
-                                {updatingEnquiryId === conn._id && (
-                                  <Loader2
-                                    className="h-4 w-4 animate-spin text-royal-600"
-                                    aria-label="Saving enquiry status"
-                                  />
-                                )}
-                              </div>
+                                    {ENQUIRY_STATUS_KEYS.map((key) => (
+                                      <option key={key} value={key}>
+                                        {ENQUIRY_STATUSES[key].label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {updatingEnquiryId === conn._id && (
+                                    <Loader2
+                                      className="h-4 w-4 animate-spin text-royal-600"
+                                      aria-label="Saving enquiry status"
+                                    />
+                                  )}
+                                </div>
+                              )}
 
                               {history.length > 0 && (
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">

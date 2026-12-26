@@ -275,7 +275,7 @@ export function ProjectIntroSection() {
                     <button
                       type="button"
                       onClick={() => setConfidentialUnlocked((prev) => !prev)}
-                      className="inline-flex items-center gap-1 rounded-full bg-electric-500 px-3 py-1 text-xs font-semibold text-white transition hover:bg-cyan-300 hover:text-navy-950"
+                      className="inline-flex items-center gap-1 rounded-full bg-royal-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-cyan-300 hover:text-navy-950"
                     >
                       {confidentialUnlocked ? (
                         <>

@@ -77,7 +77,7 @@ function CompareContent() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Link
           href="/explore"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-royal-600 hover:underline"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-royal-600 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to Explore
@@ -209,7 +209,7 @@ function CompareContent() {
                     <td key={item._id} className="p-4">
                       <Link
                         href={`/opportunities/${encodeURIComponent(item.slug)}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 hover:bg-royal-600 hover:text-white"
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 hover:bg-royal-600 hover:text-white"
                       >
                         Open Listing
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

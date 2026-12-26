@@ -370,7 +370,7 @@ export default function NewEventPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <Link
           href="/dashboard"
-          className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-navy-900"
+          className="mb-4 inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-slate-600 hover:text-navy-900"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to dashboard

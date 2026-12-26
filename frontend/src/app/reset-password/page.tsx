@@ -6,7 +6,9 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
+import { ComingSoonPanel } from '@/components/ui/ComingSoonPanel';
 import { ApiClientError } from '@/lib/api';
+import { isFeatureEnabled } from '@/lib/features';
 import { resetPassword } from '@/lib/sprintApi';
 
 type ResetState = 'form' | 'success' | 'unavailable' | 'invalid';
@@ -186,7 +188,7 @@ function ResetPasswordContent() {
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy-900"
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy-900"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -232,7 +234,7 @@ function ResetPasswordContent() {
                   onClick={() => setShowConfirm((prev) => !prev)}
                   aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
                   aria-pressed={showConfirm}
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy-900"
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy-900"
                 >
                   {showConfirm ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -269,9 +271,20 @@ export default function ResetPasswordPage() {
       <div className="bg-gradient-to-b from-[#EDF4FD] to-ice-50">
         <Navbar />
       </div>
-      <Suspense fallback={<div className="flex-1 py-16 text-center text-sm">Loading...</div>}>
-        <ResetPasswordContent />
-      </Suspense>
+      {isFeatureEnabled('passwordReset') ? (
+        <Suspense fallback={<div className="flex-1 py-16 text-center text-sm">Loading...</div>}>
+          <ResetPasswordContent />
+        </Suspense>
+      ) : (
+        <main className="flex flex-1 items-center justify-center px-4 py-12">
+          <ComingSoonPanel
+            title="Password reset is coming soon"
+            message="You cannot reset a password online yet. Contact us and we will help you with your account."
+            primary={{ href: '/contact', label: 'Contact us' }}
+            secondary={{ href: '/login', label: 'Back to sign in' }}
+          />
+        </main>
+      )}
       <Footer />
     </div>
   );

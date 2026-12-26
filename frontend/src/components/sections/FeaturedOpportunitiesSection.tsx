@@ -4,6 +4,7 @@ import { ArrowRight, Building2, CheckCircle2, Handshake, Info, MapPin, Store, Tr
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { CompanyLogo } from '@/components/ui/CompanyLogo';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { ScrollRevealGroup } from '@/components/ui/ScrollReveal';
 import { DEMO_OPPORTUNITIES } from '@/data/demoMarketplace';
@@ -24,6 +25,8 @@ interface LiveOpportunitySummary {
   financialMaxMinor: number;
   verificationStatus: string;
   isSampleSeed?: boolean;
+  confidentialMode?: boolean;
+  organizationId?: { name: string; slug: string; logoUrl?: string | null };
 }
 
 const CATEGORY_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -67,6 +70,10 @@ export function FeaturedOpportunitiesSection() {
           summary: item.summary,
           isVerified: item.verificationStatus === 'verified',
           isSampleSeed: isDemoRecord(item),
+          brandName: item.organizationId?.name ?? item.title,
+          brandSlug: item.organizationId?.slug,
+          logoUrl: item.organizationId?.logoUrl,
+          confidential: item.confidentialMode,
           href: `/opportunities/${item.slug}`,
         }))
       : DEMO_OPPORTUNITIES.slice(0, 4).map((d) => ({
@@ -81,6 +88,10 @@ export function FeaturedOpportunitiesSection() {
           summary: d.shortDescription,
           isVerified: false,
           isSampleSeed: true,
+          brandName: d.title,
+          brandSlug: undefined,
+          logoUrl: undefined,
+          confidential: false,
           href: `/explore?category=${d.category}`,
         }));
 
@@ -89,7 +100,7 @@ export function FeaturedOpportunitiesSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-3 py-1 text-xs font-semibold text-royal-600">
+            <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ice-100 px-3 py-1 text-xs font-semibold text-royal-600">
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
               {liveItems ? 'Featured Marketplace Opportunities' : 'Illustrative Opportunity Preview'}
             </span>
@@ -161,9 +172,19 @@ export function FeaturedOpportunitiesSection() {
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
-                  <h3 className="font-display text-lg font-bold leading-snug text-navy-900 transition-colors group-hover:text-royal-600">
-                    {card.title}
-                  </h3>
+                  <div className="flex items-start gap-3">
+                    <CompanyLogo
+                      name={card.brandName}
+                      isDemo={card.isSampleSeed}
+                      slug={card.slug}
+                      organizationSlug={card.brandSlug}
+                      logoUrl={card.logoUrl}
+                      confidential={card.confidential}
+                    />
+                    <h3 className="min-w-0 font-display text-lg font-bold leading-snug text-navy-900 transition-colors group-hover:text-royal-600">
+                      {card.title}
+                    </h3>
+                  </div>
                   <p className="mt-2 font-mono text-xs font-semibold text-royal-600">
                     {card.financialLabel}
                   </p>
@@ -176,7 +197,7 @@ export function FeaturedOpportunitiesSection() {
                     </span>
                     <Link
                       href={card.href}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition-all group-hover:bg-royal-600 group-hover:text-white"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition-all group-hover:bg-royal-600 group-hover:text-white"
                     >
                       View Details
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

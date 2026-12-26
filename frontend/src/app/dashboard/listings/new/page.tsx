@@ -61,7 +61,7 @@ export default function NewOpportunityPage() {
           <div className="mb-6">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0f2650]"
+              className="inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0f2650]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back to dashboard

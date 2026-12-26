@@ -62,7 +62,7 @@ export function HeroSection({ children }: HeroSectionProps) {
       <div className="relative z-10 mx-auto flex w-full max-w-[1340px] flex-1 items-center px-4 pb-2 pt-2 sm:px-6 lg:px-8">
         <div className="grid w-full items-center gap-6 lg:grid-cols-12 lg:gap-4">
           {/* Left Column: Exact Reference Badge, 2-Line Headline, Description & CTAs */}
-          <div ref={leftColRef} className="lg:col-span-5 xl:col-span-5">
+          <div ref={leftColRef} className="min-w-0 lg:col-span-5 xl:col-span-5">
             <div className="hero-stagger inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/80 px-4 py-1.5 shadow-[0_6px_20px_rgba(11,31,68,0.08)] backdrop-blur-md">
               <Globe className="h-4 w-4 text-[#1450C8]" aria-hidden="true" />
               <span className="text-xs font-semibold tracking-wide text-[#0B1F44]">
@@ -121,7 +121,7 @@ export function HeroSection({ children }: HeroSectionProps) {
           </div>
 
           {/* Right Column: Interactive 3D Earth on Holographic Pedestal + 4 Perspective Floating Cards */}
-          <div className="relative lg:col-span-7 xl:col-span-7">
+          <div className="relative min-w-0 lg:col-span-7 xl:col-span-7">
             <div className="relative mx-auto max-w-[660px]">
               <HeroGlobeStage paused={introActive} />
               <FloatingOpportunityCards />

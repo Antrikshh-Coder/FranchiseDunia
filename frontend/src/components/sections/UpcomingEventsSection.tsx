@@ -144,7 +144,7 @@ export function UpcomingEventsSection() {
                 <span className="text-xs font-medium text-slate-500">{evt.ticketingLabel}</span>
                 <Link
                   href={`/events?event=${encodeURIComponent(evt.slug)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition-all group-hover:bg-royal-600 group-hover:text-white"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition-all group-hover:bg-royal-600 group-hover:text-white"
                 >
                   RSVP / View
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

@@ -7,10 +7,33 @@ import { useCallback, useEffect, useState } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { ListingForm, type EditableOpportunity } from '@/components/listings/ListingForm';
 import { Navbar } from '@/components/navigation/Navbar';
+import { ComingSoonPanel } from '@/components/ui/ComingSoonPanel';
 import { useAuth } from '@/context/AuthContext';
+import { isFeatureEnabled } from '@/lib/features';
 import { ApiClientError, apiFetch } from '@/lib/api';
 
 export default function EditOpportunityPage() {
+  return isFeatureEnabled('listingManagement') ? <EditOpportunity /> : <EditUnavailable />;
+}
+
+function EditUnavailable() {
+  return (
+    <div className="flex min-h-screen flex-col bg-[#f4f7fb]">
+      <Navbar />
+      <main className="flex flex-1 items-center justify-center px-4 pb-16 pt-28">
+        <ComingSoonPanel
+          title="Listing edits are coming soon"
+          message="You cannot change a submitted listing online yet. Contact us if something in it needs correcting."
+          primary={{ href: '/dashboard', label: 'Back to dashboard' }}
+          secondary={{ href: '/contact', label: 'Contact us' }}
+        />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function EditOpportunity() {
   const params = useParams<{ id: string }>();
   const listingId = params?.id ?? '';
   const { user, token, loading: authLoading } = useAuth();
@@ -57,7 +80,7 @@ export default function EditOpportunityPage() {
           <div className="mb-6">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0f2650]"
+              className="inline-flex min-h-[40px] items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0f2650]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back to dashboard

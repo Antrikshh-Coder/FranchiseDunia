@@ -83,7 +83,7 @@ export function OpportunityCard({ opportunity, onSelect }: OpportunityCardProps)
             <button
               type="button"
               onClick={() => onSelect(opportunity)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition hover:bg-royal-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-500"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition hover:bg-royal-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-500"
             >
               View Details
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -91,7 +91,7 @@ export function OpportunityCard({ opportunity, onSelect }: OpportunityCardProps)
           ) : (
             <a
               href={`/explore?category=${opportunity.category}&q=${encodeURIComponent(opportunity.title.split(' ')[0])}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition hover:bg-royal-600 hover:text-white"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition hover:bg-royal-600 hover:text-white"
             >
               View Details
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

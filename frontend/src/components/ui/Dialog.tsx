@@ -12,6 +12,9 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+const FIELD_SELECTOR =
+  'input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
+
 export interface DialogProps {
   open: boolean;
   onClose: () => void;
@@ -41,6 +44,14 @@ export function Dialog({
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
 
+  // Read through refs so a parent re-render never re-runs the open effect and steals focus.
+  const onCloseRef = useRef(onClose);
+  const busyRef = useRef(busy);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    busyRef.current = busy;
+  });
+
   useEffect(() => {
     if (!open) return;
 
@@ -52,15 +63,16 @@ export function Dialog({
 
     const panel = panelRef.current;
     if (panel) {
+      const firstField = panel.querySelector<HTMLElement>(FIELD_SELECTOR);
       const firstFocusable = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      (firstFocusable ?? panel).focus();
+      (firstField ?? firstFocusable ?? panel).focus();
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (!busy) {
+        if (!busyRef.current) {
           event.preventDefault();
-          onClose();
+          onCloseRef.current();
         }
         return;
       }
@@ -101,7 +113,7 @@ export function Dialog({
         toRestore.focus();
       }
     };
-  }, [open, busy, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

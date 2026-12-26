@@ -21,6 +21,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
+import { CompanyLogo } from '@/components/ui/CompanyLogo';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { useAuth } from '@/context/AuthContext';
 import { DEMO_COUNTRIES, DEMO_OPPORTUNITIES } from '@/data/demoMarketplace';
@@ -49,6 +50,7 @@ interface LiveOpportunity {
     name: string;
     slug: string;
     verificationStatus: string;
+    logoUrl?: string | null;
   };
 }
 
@@ -461,7 +463,7 @@ function ExploreContent() {
             {user && (
               <Link
                 href="/dashboard/listings/new"
-                className="rounded-full bg-royal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-navy-900"
+                className="inline-flex min-h-[40px] items-center rounded-full bg-royal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-navy-900"
               >
                 + Post Opportunity
               </Link>
@@ -553,6 +555,7 @@ function ExploreContent() {
               className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-navy-900 transition hover:bg-ice-100 md:col-span-1 lg:col-span-1"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <span className="md:hidden">Reset filters</span>
             </button>
           </div>
         </div>
@@ -586,10 +589,10 @@ function ExploreContent() {
         {/* Loading / Empty / Results */}
         {loading ? (
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((n) => (
+            {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
-                className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white/80"
+                className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white/80"
               />
             ))}
           </div>
@@ -667,9 +670,19 @@ function ExploreContent() {
                     </div>
 
                     <div className="flex flex-1 flex-col p-5">
-                      <h2 className="font-display text-lg font-bold leading-snug text-navy-900">
-                        {displayTitle(item.title)}
-                      </h2>
+                      <div className="flex items-start gap-3">
+                        <CompanyLogo
+                          name={item.organizationId?.name ?? item.title}
+                          isDemo={isDemoRecord(item)}
+                          slug={item.slug}
+                          organizationSlug={item.organizationId?.slug}
+                          logoUrl={item.organizationId?.logoUrl}
+                          confidential={item.confidentialMode}
+                        />
+                        <h2 className="min-w-0 font-display text-lg font-bold leading-snug text-navy-900">
+                          {displayTitle(item.title)}
+                        </h2>
+                      </div>
 
                       <p className="mt-2 font-mono text-xs font-semibold text-royal-600">
                         {formatFinancialRange(
@@ -806,7 +819,7 @@ export default function ExplorePage() {
       </div>
       <Suspense
         fallback={
-          <main className="flex-1 py-14 text-center text-sm text-slate-600">
+          <main className="min-h-screen flex-1 py-14 text-center text-sm text-slate-600">
             Loading opportunities explorer...
           </main>
         }

@@ -24,6 +24,7 @@ import { FilterPills } from '@/components/ui/FilterPills';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { ApiClientError, apiFetch } from '@/lib/api';
+import { isFeatureEnabled } from '@/lib/features';
 
 type AdminTab = 'listings' | 'events' | 'verification' | 'audit';
 
@@ -95,11 +96,15 @@ const VERIFICATION_FILTER_OPTIONS = [
   { value: 'revoked', label: 'Revoked' },
 ];
 
+const hasModerationQueues = isFeatureEnabled('moderationQueues');
+
 export default function AdminPage() {
   const { user, token, loading: authLoading } = useAuth();
   const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('listings');
+  const [activeTab, setActiveTab] = useState<AdminTab>(
+    hasModerationQueues ? 'listings' : 'verification'
+  );
   const [overview, setOverview] = useState<OverviewMetrics | null>(null);
   const [verifications, setVerifications] = useState<AdminVerificationItem[]>([]);
   const [jurisdictions, setJurisdictions] = useState<JurisdictionItem[]>([]);
@@ -251,7 +256,7 @@ export default function AdminPage() {
             <p className="mt-2 text-sm text-slate-600">
               {user
                 ? 'Your current session does not hold the admin role. Sign in with an administrator account to open this page.'
-                : 'Sign in with an administrator account to access moderation queues, verification controls, and audit logs.'}
+                : 'Sign in with an administrator account to access verification controls and audit logs.'}
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link
@@ -280,8 +285,17 @@ export default function AdminPage() {
     icon: React.ComponentType<{ className?: string }>;
     count?: number;
   }> = [
-    { id: 'listings', label: 'Listings', icon: Building2, count: overview?.pendingOpportunities },
-    { id: 'events', label: 'Events', icon: Calendar, count: overview?.pendingEvents },
+    ...(hasModerationQueues
+      ? [
+          {
+            id: 'listings' as const,
+            label: 'Listings',
+            icon: Building2,
+            count: overview?.pendingOpportunities,
+          },
+          { id: 'events' as const, label: 'Events', icon: Calendar, count: overview?.pendingEvents },
+        ]
+      : []),
     {
       id: 'verification',
       label: 'Verification',
@@ -309,7 +323,10 @@ export default function AdminPage() {
                   Trust, Moderation & Jurisdiction Control Center
                 </h1>
                 <p className="mt-1.5 max-w-2xl text-sm text-sky-100/85">
-                  Review submitted listings, events, and legal entity verifications. Every decision is logged in the audit trail.
+                  {hasModerationQueues
+                    ? 'Review submitted listings, events, and legal entity verifications.'
+                    : 'Review legal entity verifications and investment jurisdictions.'}{' '}
+                  Every decision is logged in the audit trail.
                 </p>
               </div>
               <div className="flex items-center gap-3">

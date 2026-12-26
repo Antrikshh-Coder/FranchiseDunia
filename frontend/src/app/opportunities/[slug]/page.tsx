@@ -17,6 +17,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
+import { CompanyLogo } from '@/components/ui/CompanyLogo';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { Dialog } from '@/components/ui/Dialog';
 import { WhatsAppShareButton } from '@/components/ui/WhatsAppShareButton';
@@ -62,6 +63,7 @@ interface OpportunityDetail {
     slug: string;
     verificationStatus: string;
     tagline?: string;
+    logoUrl?: string | null;
     headquartersCountry?: string;
   };
 }
@@ -204,14 +206,14 @@ export default function OpportunityDetailPage() {
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <Link
             href="/explore"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-royal-600 hover:underline"
+            className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-royal-600 hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to Explore Opportunities
           </Link>
 
           {loading ? (
-            <div className="mt-8 h-80 animate-pulse rounded-3xl bg-white" />
+            <div className="mt-6 h-[90vh] animate-pulse rounded-3xl bg-white" />
           ) : !opportunity ? (
             <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-12 text-center">
               <h1 className="font-display text-2xl font-bold text-navy-900">
@@ -270,7 +272,7 @@ export default function OpportunityDetailPage() {
                     {viewerState.connectionStatus ? (
                       <Link
                         href="/dashboard"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2 text-xs font-semibold text-white"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2 text-xs font-semibold text-white"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Connection {viewerState.connectionStatus}
@@ -288,9 +290,20 @@ export default function OpportunityDetailPage() {
                   </div>
                 </div>
 
-                <h1 className="mt-5 font-display text-2xl font-extrabold text-navy-900 sm:text-3xl">
-                  {displayTitle(opportunity.title)}
-                </h1>
+                <div className="mt-5 flex items-center gap-4">
+                  <CompanyLogo
+                    name={opportunity.organizationId?.name ?? opportunity.title}
+                    isDemo={isDemoRecord(opportunity)}
+                    slug={opportunity.slug}
+                    organizationSlug={opportunity.organizationId?.slug}
+                    logoUrl={opportunity.organizationId?.logoUrl}
+                    confidential={opportunity.confidentialMode}
+                    size="lg"
+                  />
+                  <h1 className="min-w-0 font-display text-2xl font-extrabold text-navy-900 sm:text-3xl">
+                    {displayTitle(opportunity.title)}
+                  </h1>
+                </div>
                 <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
                   <MapPin className="h-4 w-4 text-electric-500" aria-hidden="true" />
                   {opportunity.city}, {opportunity.country} • Target Regions:{' '}
@@ -299,7 +312,7 @@ export default function OpportunityDetailPage() {
 
                 <div className="mt-6 grid gap-4 rounded-2xl bg-ice-50 p-5 sm:grid-cols-3">
                   <div>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-slate-600">
                       Financial Range ({opportunity.currency})
                     </p>
                     <p className="mt-1 font-mono text-base font-bold text-royal-600">
@@ -312,7 +325,7 @@ export default function OpportunityDetailPage() {
                   </div>
                   {typeof opportunity.details?.franchiseFeeMinor === 'number' && (
                     <div>
-                      <p className="text-xs font-medium text-slate-500">Initial Franchise Fee</p>
+                      <p className="text-xs font-medium text-slate-600">Initial Franchise Fee</p>
                       <p className="mt-1 font-mono text-base font-bold text-navy-900">
                         {formatMinorCurrency(
                           opportunity.details.franchiseFeeMinor,
@@ -323,7 +336,7 @@ export default function OpportunityDetailPage() {
                   )}
                   {typeof opportunity.details?.royaltyBps === 'number' && (
                     <div>
-                      <p className="text-xs font-medium text-slate-500">Ongoing Royalty</p>
+                      <p className="text-xs font-medium text-slate-600">Ongoing Royalty</p>
                       <p className="mt-1 font-mono text-base font-bold text-navy-900">
                         {formatBpsAsPercent(opportunity.details.royaltyBps)}
                       </p>

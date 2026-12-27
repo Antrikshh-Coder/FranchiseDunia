@@ -18,7 +18,12 @@ import { FilterPills } from '@/components/ui/FilterPills';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/context/ToastContext';
 import { ApiClientError } from '@/lib/api';
-import { formatFinancialRange, formatOpportunityTypeLabel } from '@/lib/formatters';
+import {
+  formatBpsAsPercent,
+  formatFinancialRange,
+  formatMinorCurrency,
+  formatOpportunityTypeLabel,
+} from '@/lib/formatters';
 import { displayTitle, isDemoRecord } from '@/lib/listings';
 import {
   decideAdminEvent,
@@ -46,6 +51,8 @@ interface QueueRow {
   summary?: string;
   description?: string;
   moderationReason?: string | null;
+  /** Everything else the public will see, so that nothing goes live unread. */
+  facts: Array<{ label: string; value: string }>;
 }
 
 const LISTING_STATUS_OPTIONS = [
@@ -77,6 +84,23 @@ function extractOwnerName(
   return 'Unknown owner';
 }
 
+/** "royaltyBps" becomes "Royalty": the unit is shown with the value. */
+function describeDetail(key: string, value: unknown, currency: string) {
+  const label = key
+    .replace(/(Minor|Bps)$/, '')
+    .replace(/([A-Z])/g, ' $1')
+    .toLowerCase()
+    .replace(/^./, (letter) => letter.toUpperCase());
+  if (key.endsWith('Minor') && typeof value === 'number') {
+    return { label, value: formatMinorCurrency(value, currency) };
+  }
+  if (key.endsWith('Bps') && typeof value === 'number') {
+    return { label, value: formatBpsAsPercent(value) };
+  }
+  if (typeof value === 'boolean') return { label, value: value ? 'Yes' : 'No' };
+  return { label, value: Array.isArray(value) ? value.join(', ') : String(value ?? '') };
+}
+
 function mapOpportunityRow(item: AdminOpportunityItem): QueueRow {
   return {
     _id: item._id,
@@ -93,6 +117,14 @@ function mapOpportunityRow(item: AdminOpportunityItem): QueueRow {
     summary: item.summary,
     description: item.description,
     moderationReason: item.moderationReason,
+    facts: [
+      { label: 'Confidential', value: item.confidentialMode ? 'Yes, the owner is hidden' : '' },
+      { label: 'Target regions', value: item.targetRegions?.join(', ') ?? '' },
+      ...Object.entries(item.details ?? {}).map(([key, value]) =>
+        describeDetail(key, value, item.currency)
+      ),
+      { label: 'Highlights', value: item.highlights?.join(' · ') ?? '' },
+    ].filter((fact) => fact.value),
   };
 }
 
@@ -112,6 +144,18 @@ function mapEventRow(item: AdminEventItem): QueueRow {
     summary: item.summary,
     description: item.description,
     moderationReason: item.moderationReason,
+    facts: [
+      { label: 'Venue', value: item.venueName ?? '' },
+      {
+        label: 'Starts',
+        value: item.startAt
+          ? `${new Date(item.startAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: item.timezone })} (${item.timezone})`
+          : '',
+      },
+      { label: 'Seats', value: item.capacity ? String(item.capacity) : '' },
+      { label: 'Ticket link', value: item.externalRegistrationUrl ?? '' },
+      { label: 'Online join link', value: item.virtualJoinUrl ?? '' },
+    ].filter((fact) => fact.value),
   };
 }
 
@@ -343,7 +387,7 @@ export function ModerationQueue({ kind, token, onDecisionComplete }: ModerationQ
                     ) : (
                       <ChevronDown className="h-4 w-4" aria-hidden="true" />
                     )}
-                    {expanded ? 'Hide full description' : 'Show full description'}
+                    {expanded ? 'Hide full details' : 'Show full details'}
                   </button>
 
                   {expanded && (
@@ -357,6 +401,16 @@ export function ModerationQueue({ kind, token, onDecisionComplete }: ModerationQ
                       <p className="whitespace-pre-wrap">
                         {row.description || 'No description provided.'}
                       </p>
+                      {row.facts.length > 0 && (
+                        <dl className="grid gap-x-4 gap-y-2 border-t border-slate-200 pt-3 sm:grid-cols-[160px_1fr]">
+                          {row.facts.map((fact) => (
+                            <div key={fact.label} className="contents">
+                              <dt className="font-semibold text-navy-900">{fact.label}</dt>
+                              <dd className="min-w-0 break-words">{fact.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
                     </div>
                   )}
                 </div>

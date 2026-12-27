@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -99,6 +99,7 @@ interface SavedEventItem {
   endAt?: string;
   venueName?: string;
   ticketingType: string;
+  status?: string;
   virtualJoinUrl?: string | null;
 }
 
@@ -349,9 +350,7 @@ export default function DashboardPage() {
       setVerifications(verifRes.data.requests);
       setMyEvents(myEventsRes.data.items);
 
-      if (convRes.data.items.length > 0 && !selectedConversationId) {
-        setSelectedConversationId(convRes.data.items[0]._id);
-      }
+      setSelectedConversationId((current) => current ?? convRes.data.items[0]?._id ?? null);
     } catch (err) {
       if (err instanceof ApiClientError) {
         setErrorBanner(err.message);
@@ -361,7 +360,7 @@ export default function DashboardPage() {
     } finally {
       setLoadingData(false);
     }
-  }, [user, token, selectedConversationId]);
+  }, [user, token]);
 
   useEffect(() => {
     if (user) {
@@ -407,16 +406,19 @@ export default function DashboardPage() {
     }
   }, [verifTargetType, organizations, myListings, verifTargetId]);
 
+  const latestConversation = useRef<string | null>(null);
   const loadMessages = useCallback(
     async (conversationId: string) => {
       if (!user) return;
+      latestConversation.current = conversationId;
       setLoadingMessages(true);
       try {
         const res = await apiFetch<{ messages: MessageItem[] }>(
           `/conversations/${conversationId}/messages`,
           { token },
         );
-        setMessages(res.data.messages);
+        // A slow reply must not show one conversation's messages under another.
+        if (latestConversation.current === conversationId) setMessages(res.data.messages);
       } catch (err) {
         if (err instanceof ApiClientError) {
           setErrorBanner(err.message);
@@ -1208,6 +1210,13 @@ export default function DashboardPage() {
                               </div>
                             )}
                           </div>
+                          {reg.eventId?.status && reg.eventId.status !== 'published' && (
+                            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                              {reg.eventId.status === 'cancelled'
+                                ? 'This event was cancelled.'
+                                : 'The organiser changed this event. It is not live right now, so check again before you go.'}
+                            </p>
+                          )}
                           <div className="flex flex-wrap items-center gap-2">
                             {reg.eventId?.virtualJoinUrl && (
                               <a

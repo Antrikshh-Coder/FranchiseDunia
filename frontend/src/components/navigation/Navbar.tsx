@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 
@@ -37,6 +37,8 @@ const NETWORK_LINKS = [
   { label: 'Business Events', href: '/events', icon: Calendar },
 ];
 
+type Dropdown = 'opportunities' | 'network';
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -44,7 +46,28 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
-  const [openDropdown, setOpenDropdown] = useState<'opportunities' | 'network' | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<Dropdown | null>(null);
+  const openedByHover = useRef(false);
+
+  // A mouse opens the menu by pointing at it, so the click that follows must not close it again.
+  const dropdownArea = (name: Dropdown) => ({
+    onPointerEnter: (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      openedByHover.current = true;
+      setOpenDropdown(name);
+    },
+    onPointerLeave: (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') setOpenDropdown(null);
+    },
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenDropdown(null);
+    },
+  });
+  const handleDropdownClick = (name: Dropdown) => {
+    const keepOpen = openedByHover.current;
+    openedByHover.current = false;
+    setOpenDropdown((prev) => (prev === name && !keepOpen ? null : name));
+  };
 
   const handleQuickSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -85,14 +108,11 @@ export function Navbar() {
           {/* Opportunities Dropdown */}
           <div
             className="relative"
-            onMouseEnter={() => setOpenDropdown('opportunities')}
-            onMouseLeave={() => setOpenDropdown(null)}
+            {...dropdownArea('opportunities')}
           >
             <button
               type="button"
-              onClick={() =>
-                setOpenDropdown((prev) => (prev === 'opportunities' ? null : 'opportunities'))
-              }
+              onClick={() => handleDropdownClick('opportunities')}
               aria-expanded={openDropdown === 'opportunities'}
               className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
                 pathname.startsWith('/explore')
@@ -139,12 +159,11 @@ export function Navbar() {
           {/* Network Dropdown */}
           <div
             className="relative"
-            onMouseEnter={() => setOpenDropdown('network')}
-            onMouseLeave={() => setOpenDropdown(null)}
+            {...dropdownArea('network')}
           >
             <button
               type="button"
-              onClick={() => setOpenDropdown((prev) => (prev === 'network' ? null : 'network'))}
+              onClick={() => handleDropdownClick('network')}
               aria-expanded={openDropdown === 'network'}
               className="inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-white/70 hover:text-navy-900"
             >

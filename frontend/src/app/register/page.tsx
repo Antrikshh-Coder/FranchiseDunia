@@ -26,7 +26,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [country, setCountry] = useState('India');
   const [selectedRoles, setSelectedRoles] = useState<string[]>(['investor']);
-  const [acceptedTerms, setAcceptedTerms] = useState(true);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

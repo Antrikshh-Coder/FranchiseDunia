@@ -84,7 +84,7 @@ function CompareContent() {
         </Link>
 
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ice-100 text-royal-600">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ice-100 text-royal-600">
             <Scale className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>

@@ -76,6 +76,25 @@ const OPPORTUNITY_CATEGORIES: Array<{
 
 const CURRENCY_OPTIONS = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'CAD', 'AUD'];
 
+/** The server stores amounts in paise or cents and refuses larger numbers. */
+const MAX_AMOUNT = Number.MAX_SAFE_INTEGER / 100;
+
+/** Keys that buildDetails writes. */
+const FORM_DETAIL_KEYS = new Set([
+  'franchiseFeeMinor',
+  'royaltyBps',
+  'supportModel',
+  'annualRevenueMinor',
+  'ebitdaMinor',
+  'reasonForSale',
+  'proposedStructure',
+  'partnerContribution',
+  'partnershipScope',
+  'exclusivityAvailable',
+  'instrumentType',
+  'regulatoryDisclosureAccepted',
+]);
+
 const INPUT_CLASS =
   'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-navy-900 placeholder:text-slate-500 focus:border-electric-500 focus:outline-none focus:ring-2 focus:ring-electric-500/30';
 
@@ -191,14 +210,23 @@ function validateForm(form: FormState): FormErrors {
   const minVal = hasMin ? Number(form.financialMinMajor) : 0;
   const maxVal = hasMax ? Number(form.financialMaxMajor) : 0;
 
-  if (hasMin && (!Number.isFinite(minVal) || minVal < 0)) {
-    errors.financialMinMajor = 'Enter a valid non-negative amount.';
+  if (hasMin && (!Number.isFinite(minVal) || minVal < 0 || minVal > MAX_AMOUNT)) {
+    errors.financialMinMajor = 'Enter a valid amount.';
   }
-  if (hasMax && (!Number.isFinite(maxVal) || maxVal < 0)) {
-    errors.financialMaxMajor = 'Enter a valid non-negative amount.';
+  if (hasMax && (!Number.isFinite(maxVal) || maxVal < 0 || maxVal > MAX_AMOUNT)) {
+    errors.financialMaxMajor = 'Enter a valid amount.';
   }
   if (!errors.financialMinMajor && !errors.financialMaxMajor && hasMax && maxVal > 0 && maxVal < minVal) {
     errors.financialMaxMajor = 'Maximum must be greater than or equal to minimum.';
+  }
+
+  const highlights = form.highlightsInput.split('\n');
+  if (highlights.length > 20 || highlights.some((line) => line.trim().length > 200)) {
+    errors.highlightsInput = 'Use at most 20 points of up to 200 characters each.';
+  }
+  const regions = form.targetRegionsInput.split(',');
+  if (regions.length > 50 || regions.some((region) => region.trim().length > 80)) {
+    errors.targetRegionsInput = 'Use at most 50 regions of up to 80 characters each.';
   }
 
   if (form.opportunityType === 'investment' && !form.regulatoryDisclosureAccepted) {
@@ -327,6 +355,14 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
     return details;
   };
 
+  /** Saved details that this form has no field for, so that an edit does not delete them. */
+  const keptDetails = (): Record<string, unknown> =>
+    initialData?.opportunityType === form.opportunityType
+      ? Object.fromEntries(
+          Object.entries(initialData.details ?? {}).filter(([key]) => !FORM_DETAIL_KEYS.has(key))
+        )
+      : {};
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setServerError(null);
@@ -362,7 +398,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
       financialMinMinor: toMinorUnits(form.financialMinMajor),
       financialMaxMinor: toMinorUnits(form.financialMaxMajor),
       confidentialMode: form.confidentialMode,
-      details: buildDetails(),
+      details: { ...keptDetails(), ...buildDetails() },
       highlights,
     };
 
@@ -567,6 +603,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
             <input
               type="text"
               placeholder="e.g., Food & Beverage, Retail, Healthcare"
+              maxLength={80}
               {...bindText('sector')}
             />
           </Field>
@@ -580,6 +617,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
               <input
                 type="text"
                 placeholder="e.g., India"
+                maxLength={80}
                 {...bindText('country')}
                 className={`${INPUT_CLASS} pl-10`}
               />
@@ -587,11 +625,12 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
           </Field>
 
           <Field id="city" label="City" error={errors.city}>
-            <input type="text" placeholder="e.g., Mumbai" {...bindText('city')} />
+            <input type="text" placeholder="e.g., Mumbai" maxLength={80} {...bindText('city')} />
           </Field>
 
           <Field
             id="targetRegionsInput"
+            error={errors.targetRegionsInput}
             label="Target regions (optional)"
             hint="Comma-separated countries or regions."
           >
@@ -696,6 +735,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
                   <input
                     type="text"
                     placeholder="e.g., Training, site selection, and launch playbooks"
+                    maxLength={1000}
                     {...bindText('supportModel')}
                   />
                 </Field>
@@ -726,6 +766,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
                   <input
                     type="text"
                     placeholder="e.g., Founder retirement or expansion capital"
+                    maxLength={1000}
                     {...bindText('reasonForSale')}
                   />
                 </Field>
@@ -739,6 +780,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
                 <input
                   type="text"
                   placeholder="e.g., 50/50 equity SPV"
+                  maxLength={1000}
                   {...bindText('jvStructure')}
                 />
               </Field>
@@ -746,6 +788,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
                 <input
                   type="text"
                   placeholder="e.g., Local licensing, space, or working capital"
+                  maxLength={1000}
                   {...bindText('partnerContribution')}
                 />
               </Field>
@@ -758,6 +801,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
                 <input
                   type="text"
                   placeholder="e.g., Regional distribution and co-marketing"
+                  maxLength={1000}
                   {...bindText('partnershipScope')}
                 />
               </Field>
@@ -783,6 +827,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
                 <input
                   type="text"
                   placeholder="e.g., Private equity or convertible note"
+                  maxLength={1000}
                   {...bindText('instrumentType')}
                 />
               </Field>
@@ -824,6 +869,7 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
         <div className="space-y-5">
           <Field
             id="highlightsInput"
+            error={errors.highlightsInput}
             label="Key highlights (optional)"
             hint="One point per line."
           >

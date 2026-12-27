@@ -9,6 +9,7 @@ import {
   Flag,
   Lock,
   MapPin,
+  Pencil,
   Send,
   ShieldCheck,
   Unlock,
@@ -24,6 +25,7 @@ import { DemoBadge } from '@/components/ui/DemoBadge';
 import { Dialog } from '@/components/ui/Dialog';
 import { WhatsAppShareButton } from '@/components/ui/WhatsAppShareButton';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 import { DEMO_OPPORTUNITIES } from '@/data/demoMarketplace';
 import { ApiClientError, apiFetch } from '@/lib/api';
 import {
@@ -58,7 +60,8 @@ interface OpportunityDetail {
   highlights: string[];
   verificationStatus: string;
   isSampleSeed?: boolean;
-  ownerUserId?: { _id: string; fullName: string; headline?: string; country?: string } | string;
+  /** Null on a confidential listing, unless the owner gave this viewer access. */
+  ownerUserId?: { _id: string; fullName: string } | null;
   organizationId?: {
     _id: string;
     name: string;
@@ -70,17 +73,30 @@ interface OpportunityDetail {
   };
 }
 
+interface ViewerState {
+  isOwner: boolean;
+  isSaved: boolean;
+  connectionStatus: string | null;
+  confidentialAccessGranted: boolean;
+}
+
+const ANONYMOUS_VIEWER: ViewerState = {
+  isOwner: false,
+  isSaved: false,
+  connectionStatus: null,
+  confidentialAccessGranted: false,
+};
+
 export default function OpportunityDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const { user, token } = useAuth();
+  const toast = useToast();
 
   const [opportunity, setOpportunity] = useState<OpportunityDetail | null>(null);
-  const [viewerState, setViewerState] = useState<{
-    isSaved: boolean;
-    connectionStatus: string | null;
-    confidentialAccessGranted: boolean;
-  }>({ isSaved: false, connectionStatus: null, confidentialAccessGranted: false });
+  const [viewerState, setViewerState] = useState<ViewerState>(ANONYMOUS_VIEWER);
+  // True when the server is offline and we show one of our sample listings instead.
+  const [isPreview, setIsPreview] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [reportOpen, setReportOpen] = useState(false);
@@ -96,15 +112,12 @@ export default function OpportunityDetailPage() {
     if (!params.slug) return;
     apiFetch<{
       opportunity: OpportunityDetail;
-      viewerState: {
-        isSaved: boolean;
-        connectionStatus: string | null;
-        confidentialAccessGranted: boolean;
-      };
+      viewerState: ViewerState;
     }>(`/opportunities/${encodeURIComponent(params.slug)}`, { token })
       .then((res) => {
         setOpportunity(res.data.opportunity);
         setViewerState(res.data.viewerState);
+        setIsPreview(false);
       })
       .catch(() => {
         const sample = DEMO_OPPORTUNITIES.find((d) => d.slug === params.slug);
@@ -128,6 +141,7 @@ export default function OpportunityDetailPage() {
             verificationStatus: 'unverified',
             isSampleSeed: true,
           });
+          setIsPreview(true);
         } else {
           setOpportunity(null);
         }
@@ -141,16 +155,22 @@ export default function OpportunityDetailPage() {
       router.push(`/login?redirect=${encodeURIComponent(`/opportunities/${opportunity.slug}`)}`);
       return;
     }
-    if (viewerState.isSaved) {
-      await apiFetch(`/saved/opportunity/${opportunity._id}`, { method: 'DELETE', token });
-      setViewerState((prev) => ({ ...prev, isSaved: false }));
-    } else {
-      await apiFetch('/saved', {
-        method: 'POST',
-        token,
-        body: JSON.stringify({ targetType: 'opportunity', targetId: opportunity._id }),
-      });
-      setViewerState((prev) => ({ ...prev, isSaved: true }));
+    try {
+      if (viewerState.isSaved) {
+        await apiFetch(`/saved/opportunity/${opportunity._id}`, { method: 'DELETE', token });
+        setViewerState((prev) => ({ ...prev, isSaved: false }));
+      } else {
+        await apiFetch('/saved', {
+          method: 'POST',
+          token,
+          body: JSON.stringify({ targetType: 'opportunity', targetId: opportunity._id }),
+        });
+        setViewerState((prev) => ({ ...prev, isSaved: true }));
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Could not save this. Please try again.'
+      );
     }
   };
 
@@ -164,12 +184,8 @@ export default function OpportunityDetailPage() {
     setConnectOpen(true);
   };
 
-  const ownerId =
-    typeof opportunity?.ownerUserId === 'object'
-      ? opportunity.ownerUserId?._id
-      : opportunity?.ownerUserId;
-  // The offline sample listings have no owner, and nobody needs to report their own listing.
-  const canReport = Boolean(ownerId) && ownerId !== user?.id;
+  // Nobody needs to contact or report themselves, and a preview has no owner to reach.
+  const canContactOwner = !isPreview && !viewerState.isOwner;
 
   const handleOpenReport = () => {
     if (!opportunity) return;
@@ -182,21 +198,15 @@ export default function OpportunityDetailPage() {
 
   const handleSendConnection = async (e: FormEvent) => {
     e.preventDefault();
-    if (!opportunity || !opportunity.ownerUserId) return;
+    if (!opportunity) return;
     setConnectError(null);
     setSubmitting(true);
-
-    const recipientId =
-      typeof opportunity.ownerUserId === 'object'
-        ? opportunity.ownerUserId._id
-        : opportunity.ownerUserId;
 
     try {
       await apiFetch('/connections', {
         method: 'POST',
         token,
         body: JSON.stringify({
-          recipientId,
           opportunityId: opportunity._id,
           senderRoleContext: roleContext,
           introMessage,
@@ -289,7 +299,15 @@ export default function OpportunityDetailPage() {
                       {viewerState.isSaved ? 'Saved' : 'Save'}
                     </button>
 
-                    {viewerState.connectionStatus ? (
+                    {viewerState.isOwner ? (
+                      <Link
+                        href={`/dashboard/listings/${opportunity._id}/edit`}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-royal-600 px-5 py-2 text-xs font-semibold text-white hover:bg-navy-900"
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        Edit your listing
+                      </Link>
+                    ) : viewerState.connectionStatus ? (
                       <Link
                         href="/dashboard"
                         className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2 text-xs font-semibold text-white"
@@ -297,7 +315,7 @@ export default function OpportunityDetailPage() {
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Connection {viewerState.connectionStatus}
                       </Link>
-                    ) : (
+                    ) : canContactOwner ? (
                       <button
                         type="button"
                         onClick={handleOpenConnect}
@@ -306,7 +324,7 @@ export default function OpportunityDetailPage() {
                         <Send className="h-3.5 w-3.5" aria-hidden="true" />
                         Connect with Brand / Owner
                       </button>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
@@ -424,6 +442,14 @@ export default function OpportunityDetailPage() {
                         {opportunity.confidentialDetails.diligenceSummary}
                       </p>
                     </div>
+                  ) : viewerState.confidentialAccessGranted ? (
+                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                      {viewerState.isOwner
+                        ? 'Buyers cannot see your name or organisation until you accept their request and share the details.'
+                        : `You have access. This listing is published by ${
+                            opportunity.organizationId?.name ?? opportunity.ownerUserId?.fullName ?? 'its owner'
+                          }. Ask for documents in your messages.`}
+                    </p>
                   ) : (
                     <p className="mt-2 text-sm leading-relaxed text-slate-300">
                       Legal entity name, street address, and sensitive diligence materials are
@@ -470,7 +496,7 @@ export default function OpportunityDetailPage() {
                 </div>
               </div>
 
-              {canReport && (
+              {canContactOwner && (
                 <div className="flex justify-center">
                   <button
                     type="button"

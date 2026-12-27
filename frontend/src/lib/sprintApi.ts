@@ -31,13 +31,7 @@ export interface OpportunityPayload {
 }
 
 export function formatSprintApiError(err: unknown, fallbackMessage: string): string {
-  if (err instanceof ApiClientError) {
-    if (err.status === 404) {
-      return `${err.message && err.message !== 'Request failed.' ? err.message : 'Endpoint not found.'} (This action is not yet supported by the server — HTTP 404.)`;
-    }
-    return err.message;
-  }
-  return fallbackMessage;
+  return err instanceof ApiClientError ? err.message : fallbackMessage;
 }
 
 /** PATCH /opportunities/:id — update an existing listing owned by the signed-in user. */
@@ -88,6 +82,10 @@ export interface AdminOpportunityItem {
   financialMaxMinor: number;
   status: string;
   moderationReason?: string | null;
+  targetRegions?: string[];
+  highlights?: string[];
+  details?: Record<string, unknown>;
+  confidentialMode?: boolean;
   isSampleSeed?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -110,6 +108,11 @@ export interface AdminEventItem {
   endAt?: string;
   status: string;
   moderationReason?: string | null;
+  timezone?: string;
+  capacity?: number | null;
+  ticketingType?: string;
+  externalRegistrationUrl?: string | null;
+  virtualJoinUrl?: string | null;
   isSampleSeed?: boolean;
   createdAt?: string;
   updatedAt?: string;

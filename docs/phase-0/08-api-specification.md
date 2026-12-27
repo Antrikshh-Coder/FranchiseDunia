@@ -270,3 +270,68 @@ In every Express router, **static route segments MUST be registered BEFORE dynam
 | `POST` | `/api/v1/admin/users/:id/status` | Suspend or reactivate user account | `Admin` | `admin` | `{ accountStatus: "active" \| "suspended", reason }` | `200` `{ success: true, data: { user }, meta: {} }` | `400 CANNOT_SUSPEND_SELF` |
 | `POST` | `/api/v1/admin/categories` | Create/update opportunity category | `Admin` | `admin` | `{ name, slug, iconKey, description, isActive, sortOrder }` | `201` `{ success: true, data: { category }, meta: {} }` | `409 SLUG_EXISTS` |
 | `GET` | `/api/v1/admin/audit-logs` | Read immutable admin activity log | `Admin` | `admin` | Query: `adminUserId?, action?, targetType?, page?, limit?` | `200` `{ success: true, data: { items: [...] }, meta: { page, limit, total, totalPages } }` | `403 FORBIDDEN_ROLE` |
+
+---
+
+## 13. Implemented in the December 2026 Sprint
+
+This section describes the API as built. Where it differs from the sections above, this section is right. Every path starts with `/api/v1`. "Owner" is the signed-in user who owns the record.
+
+General rules: `400` bad input, `401` signed out, `403` not allowed, `404` no such record, `409` not possible in the current status, `429 RATE_LIMITED`.
+
+### 13.1 Listings
+
+| Request | Access | Notes |
+| :--- | :--- | :--- |
+| `POST /opportunities` | Verified email | Saved as `pending_review` |
+| `PATCH /opportunities/:id` | Owner | Any subset of the create fields. Returns to `pending_review`. `409` when archived |
+| `PATCH /opportunities/:id/status` | Owner | `{ status: "paused" \| "published" \| "archived" }`. Only a `paused` listing can return to `published`. Otherwise `409 INVALID_STATUS_CHANGE` |
+| `GET /opportunities/mine` | Signed in | Adds `moderationReason`, which is `null` while the listing is in review |
+| `GET /opportunities?sort=` | Public | `newest`, `amount_asc`, `amount_desc`. Amounts also need `currency` |
+| `POST /opportunities/:id/report` | Signed in | `{ reason, details? }`. One open report per person: `409 ALREADY_REPORTED` |
+
+For a confidential listing, `organizationId` is `null` and `ownerUserId` holds only `_id`, except on the detail page for the owner, an admin, or a buyer who was given access. The owner's id is still visible because the Connect button needs it.
+
+### 13.2 Admin
+
+| Request | Notes |
+| :--- | :--- |
+| `GET /admin/opportunities?status=`, `GET /admin/events?status=` | At most 100. Oldest first for `pending_review` |
+| `POST /admin/opportunities/:id/decision`, `POST /admin/events/:id/decision` | `{ decision: "approve" \| "reject" \| "request_changes", reason }`. A reason of 10 to 1000 characters is needed unless approving. Each decision is written to the audit log. `409 CHANGED_MEANWHILE` when the owner edited the record at the same moment |
+| `GET /admin/reports?status=open`, `POST /admin/reports/:id/resolve` | Resolve takes `{ note }` |
+| `GET /admin/overview` | Adds `pendingOpportunities` and `pendingEvents` |
+
+### 13.3 Accounts
+
+| Request | Body | Notes |
+| :--- | :--- | :--- |
+| `POST /auth/verify-email` | `{ token }` | Works once, for 24 hours |
+| `POST /auth/resend-verification` | none | Signed in. One email per minute. `409 ALREADY_VERIFIED` |
+| `POST /auth/forgot-password` | `{ email }` | Same reply whether or not the account exists |
+| `POST /auth/reset-password` | `{ token, password }` | Works once, for 1 hour. Signs out all older sessions |
+
+A bad token always returns `400 INVALID_OR_EXPIRED_TOKEN`. With `EMAIL_MODE=off`, requests that need an email return `503 EMAIL_DISABLED`. Otherwise, creating a listing, event, enquiry or event registration needs a verified email: `403 EMAIL_NOT_VERIFIED`.
+
+### 13.4 Enquiries and events
+
+| Request | Access | Notes |
+| :--- | :--- | :--- |
+| `POST /connections` | Verified email | The listing must be published, and `recipientId` must be its owner |
+| `PATCH /connections/:id/status` | Recipient | `new`, `contacted`, `in_discussion`, `converted`, `closed`. Separate from accepting the request |
+| `GET /connections` | Signed in | Adds `enquiryStatus` and `enquiryStatusHistory`. Shows email addresses only once accepted |
+| `POST /events` | Organiser roles, verified email | Saved as `pending_review`. Accepts `virtualJoinUrl` |
+| `PATCH /events/:id` | Organiser | Any subset of the create fields. Returns to `pending_review` |
+| `GET /events/mine` | Signed in | Every status, with `moderationReason` |
+
+`virtualJoinUrl` is returned only to the organiser, admins and people who registered.
+
+### 13.5 Rate limits
+
+| Route | Limit |
+| :--- | :--- |
+| Login | 10 failed attempts per 15 minutes per IP, and 20 per email |
+| Register | 10 per hour per IP |
+| Forgot password, resend verification | 5 per hour per IP, counted together |
+| Contact form | 5 per hour per IP |
+| New enquiries | 20 per hour per user |
+| Everything else, except `/health` | 600 per 15 minutes per IP |

@@ -116,6 +116,25 @@ MONGODB_URI=mongodb://127.0.0.1:27017/franchisedunia PORT=5001 AUTO_SEED_DEMO=tr
   - Returns `{ success: true, data: { api: "ok", server: { ... }, database: { status: "connected" | "unconfigured" | "unavailable" } }, meta: {} }`.
   - Pass `?strict=true` for readiness probes (`503 DATABASE_UNAVAILABLE` when MongoDB is not connected).
 - **Backend Checks:** `npm run typecheck && npm run lint && npm run build && npm test`
+  - The tests need MongoDB. They use their own databases, whose names end in `_test`, and delete them afterwards. Set `TEST_MONGODB_URI` to use another server.
+- **Emails:** in local work they are printed in the backend terminal (`EMAIL_MODE=console`), so copy the verification or reset link from there.
+- **Create an admin:** `ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='at least 14 characters' npx tsx src/scripts/createAdmin.ts` (uses `MONGODB_URI`)
+
+#### Backend settings
+
+| Variable | Default | Notes |
+| :--- | :--- | :--- |
+| `NODE_ENV` | `development` | Set to `production` on the live server |
+| `MONGODB_URI` | empty | Without it the API starts but has no data |
+| `JWT_SECRET` | local value | Required in production. Long and random |
+| `CORS_ORIGINS` | `http://localhost:3000` | Web app addresses, comma separated |
+| `AUTO_SEED_DEMO` | `true` in development only | The API refuses to start with `true` in production |
+| `TRUST_PROXY` | `0` | Number of proxies in front of the API. If it is too low, all visitors share one rate limit |
+| `EMAIL_MODE` | `console` in development, else `off` | `off`, `console` or `resend` |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `WEB_APP_URL` | empty | All three are needed for `EMAIL_MODE=resend` |
+| `RATE_LIMIT_ENABLED` | `true`, except in tests | |
+
+With `EMAIL_MODE=off`, new accounts count as verified and password reset is not available. Then also build the web app with `NEXT_PUBLIC_DISABLED_FEATURES=passwordReset,emailVerification`.
 
 ### Frontend Setup (`http://localhost:3000`)
 ```bash
@@ -125,9 +144,11 @@ npm install
 npm run build
 PORT=3000 npm run start
 ```
+- **Live site:** set `API_ORIGIN` to the API server's address and `NEXT_PUBLIC_API_BASE_URL=/api/v1`. The web app then passes API calls on, so the login cookie stays on one address. These are read during the build.
 - **Frontend Checks:** `npm run typecheck && npm run lint && npm run build`
 
 ### Seeded Evaluation Credentials (`AUTO_SEED_DEMO=true`, Password: `DemoPass123!`)
+For local use only. These accounts cannot sign in when `NODE_ENV=production`.
 - **Investor Demo Account:** `investor@demo.franchisedunia.local`
 - **Franchise Brand Demo Account:** `brand@demo.franchisedunia.local`
 - **Admin Moderator Demo Account:** `admin@demo.franchisedunia.local`
@@ -144,6 +165,7 @@ PORT=3000 npm run start
   - Global events hub (`/events`) with free native RSVP pass codes (`FD-*`) and atomic capacity tracking, plus external paid registration links.
   - Authenticated member workspace (`/dashboard`) for managing listings, bookmarks, event passes, incoming/outgoing connection requests, 1:1 conversations/messages, and business verification dossiers.
   - Admin governance console (`/admin`) with verification approval/rejection/revocation queue, investment jurisdiction allowlist inspector, and immutable `AdminActivityLog` audit trail.
+  - Admin approval for new and edited listings and events, owner edit / pause / resume / archive, enquiry status with history, email verification, password reset, activity emails, listing reports and rate limits. See [section 13 of the API specification](docs/phase-0/08-api-specification.md).
 - **Deferred / Scheduled for Subsequent Production Hardening:**
   - Configurable paid checkout & billing portal (`503 BILLING_PROVIDER_NOT_CONFIGURED` pending founder selection under `OD-08`).
   - Object storage (`S3`/`R2`) binary document upload streaming for `verification_doc` and `confidential_doc` files.

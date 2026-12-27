@@ -6,6 +6,7 @@ import {
   Calendar,
   CheckCircle2,
   ClipboardList,
+  Flag,
   Globe,
   History,
   Loader2,
@@ -18,6 +19,7 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ModerationQueue } from '@/components/admin/ModerationQueue';
+import { ReportsQueue } from '@/components/admin/ReportsQueue';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
 import { FilterPills } from '@/components/ui/FilterPills';
@@ -26,7 +28,7 @@ import { useToast } from '@/context/ToastContext';
 import { ApiClientError, apiFetch } from '@/lib/api';
 import { isFeatureEnabled } from '@/lib/features';
 
-type AdminTab = 'listings' | 'events' | 'verification' | 'audit';
+type AdminTab = 'listings' | 'events' | 'reports' | 'verification' | 'audit';
 
 interface OverviewMetrics {
   pendingVerifications: number;
@@ -34,6 +36,7 @@ interface OverviewMetrics {
   registeredUsers: number;
   pendingOpportunities?: number;
   pendingEvents?: number;
+  openReports?: number;
 }
 
 interface AdminVerificationItem {
@@ -294,6 +297,7 @@ export default function AdminPage() {
             count: overview?.pendingOpportunities,
           },
           { id: 'events' as const, label: 'Events', icon: Calendar, count: overview?.pendingEvents },
+          { id: 'reports' as const, label: 'Reports', icon: Flag, count: overview?.openReports },
         ]
       : []),
     {
@@ -413,6 +417,10 @@ export default function AdminPage() {
               token={token}
               onDecisionComplete={refreshCountsAndAudit}
             />
+          )}
+
+          {activeTab === 'reports' && (
+            <ReportsQueue token={token} onChange={refreshCountsAndAudit} />
           )}
 
           {/* Verification & Jurisdictions Tab */}

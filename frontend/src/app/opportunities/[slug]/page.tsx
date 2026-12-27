@@ -6,6 +6,7 @@ import {
   Bookmark,
   Building2,
   CheckCircle2,
+  Flag,
   Lock,
   MapPin,
   Send,
@@ -16,6 +17,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
+import { ReportListingDialog } from '@/components/listings/ReportListingDialog';
 import { Navbar } from '@/components/navigation/Navbar';
 import { CompanyLogo } from '@/components/ui/CompanyLogo';
 import { DemoBadge } from '@/components/ui/DemoBadge';
@@ -81,6 +83,8 @@ export default function OpportunityDetailPage() {
   }>({ isSaved: false, connectionStatus: null, confidentialAccessGranted: false });
 
   const [loading, setLoading] = useState(true);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reported, setReported] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [introMessage, setIntroMessage] = useState('');
   const [roleContext, setRoleContext] = useState('investor');
@@ -158,6 +162,22 @@ export default function OpportunityDetailPage() {
     }
     setConnectError(null);
     setConnectOpen(true);
+  };
+
+  const ownerId =
+    typeof opportunity?.ownerUserId === 'object'
+      ? opportunity.ownerUserId?._id
+      : opportunity?.ownerUserId;
+  // The offline sample listings have no owner, and nobody needs to report their own listing.
+  const canReport = Boolean(ownerId) && ownerId !== user?.id;
+
+  const handleOpenReport = () => {
+    if (!opportunity) return;
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent(`/opportunities/${opportunity.slug}`)}`);
+      return;
+    }
+    setReportOpen(true);
   };
 
   const handleSendConnection = async (e: FormEvent) => {
@@ -449,10 +469,36 @@ export default function OpportunityDetailPage() {
                   </p>
                 </div>
               </div>
+
+              {canReport && (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    disabled={reported}
+                    onClick={handleOpenReport}
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 hover:text-rose-700 disabled:hover:text-slate-600"
+                  >
+                    <Flag className="h-4 w-4" aria-hidden="true" />
+                    {reported ? 'You reported this listing' : 'Report this listing'}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
       </main>
+
+      {reportOpen && opportunity && (
+        <ReportListingDialog
+          listing={{ _id: opportunity._id, title: displayTitle(opportunity.title) }}
+          token={token}
+          onClose={() => setReportOpen(false)}
+          onReported={() => {
+            setReportOpen(false);
+            setReported(true);
+          }}
+        />
+      )}
 
       {/* Connection Request Modal */}
       <Dialog

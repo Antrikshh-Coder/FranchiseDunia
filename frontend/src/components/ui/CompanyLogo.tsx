@@ -9,7 +9,7 @@ interface CompanyLogoProps {
   isDemo?: boolean;
   slug?: string;
   organizationSlug?: string;
-  /** Uploaded logo. The API does not send one yet, so this is ready for when it does. */
+  /** Uploaded logo, when the owner has added one. */
   logoUrl?: string | null;
   /** Confidential listings never show a brand, so that the seller cannot be recognised. */
   confidential?: boolean;

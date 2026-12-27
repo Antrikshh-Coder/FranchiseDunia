@@ -108,6 +108,13 @@ function zoneOffsetMs(instant: Date, timeZone: string): number {
   );
 }
 
+/** The reverse of zonedTimeToUtc: a UTC time as a datetime-local value in the given IANA zone. */
+export function utcToZonedTime(utcIso: string, timeZone: string): string {
+  const instant = new Date(utcIso);
+  instant.setUTCSeconds(0, 0);
+  return new Date(instant.getTime() + zoneOffsetMs(instant, timeZone)).toISOString().slice(0, 16);
+}
+
 /** Converts a datetime-local value ("2027-03-18T10:00") in the given IANA zone to a UTC Date. */
 export function zonedTimeToUtc(localValue: string, timeZone: string): Date {
   const asUtc = new Date(`${localValue}:00Z`);

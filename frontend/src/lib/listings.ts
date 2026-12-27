@@ -58,3 +58,8 @@ export const PUBLICATION_STATUS: Record<string, { label: string; className: stri
   cancelled: { label: 'Cancelled', className: 'bg-rose-50 text-rose-700 border-rose-200' },
   completed: { label: 'Completed', className: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
+
+/** Same roles the API accepts on POST /events. */
+export function canSubmitEvents(roles: string[]): boolean {
+  return ['event_organiser', 'franchise_brand', 'admin'].some((role) => roles.includes(role));
+}

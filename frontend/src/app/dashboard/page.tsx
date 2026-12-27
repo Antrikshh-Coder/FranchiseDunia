@@ -8,6 +8,7 @@ import {
   Bookmark,
   Building2,
   Calendar,
+  CalendarDays,
   CalendarPlus,
   FileCheck2,
   Inbox,
@@ -26,9 +27,13 @@ import {
   Ticket,
   UserCheck,
   Users,
+  Video,
 } from 'lucide-react';
+import { MyEventsPanel } from '@/components/dashboard/MyEventsPanel';
+import { OrganizationLogoControl } from '@/components/dashboard/OrganizationLogoControl';
 import { Navbar } from '@/components/navigation/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import { CompanyLogo } from '@/components/ui/CompanyLogo';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { Dialog } from '@/components/ui/Dialog';
 import { FilterPills } from '@/components/ui/FilterPills';
@@ -39,20 +44,24 @@ import { ApiClientError, apiFetch } from '@/lib/api';
 import { downloadIcs } from '@/lib/calendar';
 import { isFeatureEnabled } from '@/lib/features';
 import { formatFinancialRange, formatOpportunityTypeLabel } from '@/lib/formatters';
-import { PUBLICATION_STATUS, displayTitle, isDemoRecord } from '@/lib/listings';
+import { PUBLICATION_STATUS, canSubmitEvents, displayTitle, isDemoRecord } from '@/lib/listings';
 import {
   formatSprintApiError,
+  getLogoUploadStatus,
+  listMyEvents,
   resendVerificationEmail,
   updateConnectionEnquiryStatus,
   updateOpportunityStatus,
   type EnquiryStatus,
   type EnquiryStatusHistoryEntry,
+  type OwnEvent,
   type OwnerListingActionStatus,
 } from '@/lib/sprintApi';
 
 type DashboardTab =
   | 'overview'
   | 'listings'
+  | 'my-events'
   | 'saved'
   | 'events'
   | 'connections'
@@ -90,6 +99,7 @@ interface SavedEventItem {
   endAt?: string;
   venueName?: string;
   ticketingType: string;
+  virtualJoinUrl?: string | null;
 }
 
 interface RegistrationItem {
@@ -274,6 +284,8 @@ export default function DashboardPage() {
   const [updatingEnquiryId, setUpdatingEnquiryId] = useState<string | null>(null);
 
   const [myListings, setMyListings] = useState<OpportunityItem[]>([]);
+  const [myEvents, setMyEvents] = useState<OwnEvent[]>([]);
+  const [canUploadLogo, setCanUploadLogo] = useState(false);
   const [savedOpportunities, setSavedOpportunities] = useState<OpportunityItem[]>([]);
   const [savedEvents, setSavedEvents] = useState<SavedEventItem[]>([]);
   const [registrations, setRegistrations] = useState<RegistrationItem[]>([]);
@@ -315,6 +327,7 @@ export default function DashboardPage() {
         outgoingRes,
         convRes,
         verifRes,
+        myEventsRes,
       ] = await Promise.all([
         apiFetch<{ items: OpportunityItem[] }>('/opportunities/mine', { token }),
         apiFetch<{ opportunities: OpportunityItem[]; events: SavedEventItem[]; total: number }>('/saved', { token }),
@@ -323,6 +336,7 @@ export default function DashboardPage() {
         apiFetch<{ items: ConnectionItem[] }>('/connections?direction=outgoing', { token }),
         apiFetch<{ items: ConversationItem[] }>('/conversations', { token }),
         apiFetch<{ requests: VerificationRequestItem[] }>('/verifications/mine', { token }),
+        listMyEvents(token),
       ]);
 
       setMyListings(mineRes.data.items);
@@ -333,6 +347,7 @@ export default function DashboardPage() {
       setOutgoingConnections(outgoingRes.data.items);
       setConversations(convRes.data.items);
       setVerifications(verifRes.data.requests);
+      setMyEvents(myEventsRes.data.items);
 
       if (convRes.data.items.length > 0 && !selectedConversationId) {
         setSelectedConversationId(convRes.data.items[0]._id);
@@ -353,6 +368,14 @@ export default function DashboardPage() {
       void loadWorkspaceData();
     }
   }, [user, loadWorkspaceData]);
+
+  const hasOrganization = organizations.length > 0;
+  useEffect(() => {
+    if (!hasOrganization) return;
+    getLogoUploadStatus(token)
+      .then((res) => setCanUploadLogo(res.data.enabled))
+      .catch(() => setCanUploadLogo(false));
+  }, [hasOrganization, token]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -614,6 +637,9 @@ export default function DashboardPage() {
   const tabs: Array<{ id: DashboardTab; label: string; icon: React.ComponentType<{ className?: string }>; count?: number }> = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
     { id: 'listings', label: 'My Listings', icon: Building2, count: myListings.length },
+    ...(canSubmitEvents(user.roles) || myEvents.length > 0
+      ? [{ id: 'my-events' as const, label: 'My Events', icon: CalendarDays, count: myEvents.length }]
+      : []),
     { id: 'saved', label: 'Saved', icon: Bookmark, count: savedOpportunities.length + savedEvents.length },
     { id: 'events', label: 'Event Passes', icon: Ticket, count: registrations.length },
     {
@@ -857,13 +883,15 @@ export default function DashboardPage() {
                           {organizations.map((org) => (
                             <div
                               key={org._id}
-                              className="rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4"
+                              className="rounded-2xl border border-slate-200 p-4 flex flex-wrap items-start justify-between gap-4"
                             >
-                              <div>
+                              <CompanyLogo name={org.name} organizationSlug={org.slug} logoUrl={org.logoUrl} />
+                              <div className="min-w-0 flex-1">
                                 <div className="font-semibold text-slate-900">{displayTitle(org.name)}</div>
                                 <div className="text-xs text-slate-500 capitalize">
                                   {org.entityType.replace(/_/g, ' ')} · /{org.slug}
                                 </div>
+                                <OrganizationLogoControl organization={org} canUpload={canUploadLogo} />
                               </div>
                               <span
                                 className={`px-3 py-1 rounded-full text-xs font-semibold border capitalize ${
@@ -1057,6 +1085,8 @@ export default function DashboardPage() {
                 </div>
               )}
 
+              {activeTab === 'my-events' && <MyEventsPanel events={myEvents} />}
+
               {/* SAVED TAB */}
               {activeTab === 'saved' && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1178,23 +1208,36 @@ export default function DashboardPage() {
                               </div>
                             )}
                           </div>
-                          {reg.eventId && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (reg.eventId) {
-                                  downloadIcs({
-                                    ...reg.eventId,
-                                    title: displayTitle(reg.eventId.title),
-                                  });
-                                }
-                              }}
-                              className="inline-flex items-center gap-1.5 self-start rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                              <CalendarPlus className="w-3.5 h-3.5" />
-                              Add to calendar
-                            </button>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {reg.eventId?.virtualJoinUrl && (
+                              <a
+                                href={reg.eventId.virtualJoinUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#1c59df] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1447b8]"
+                              >
+                                <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                                Join online
+                              </a>
+                            )}
+                            {reg.eventId && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (reg.eventId) {
+                                    downloadIcs({
+                                      ...reg.eventId,
+                                      title: displayTitle(reg.eventId.title),
+                                    });
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-4 min-h-[40px] py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                <CalendarPlus className="w-3.5 h-3.5" />
+                                Add to calendar
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>

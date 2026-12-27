@@ -65,6 +65,27 @@ const CATEGORY_OPTIONS = [
   { value: 'investment', label: 'Investments' },
 ];
 
+type SortOption = '' | 'newest' | 'amount_asc' | 'amount_desc';
+
+const SORT_OPTIONS: Array<{ value: SortOption; label: string }> = [
+  { value: '', label: 'Featured first' },
+  { value: 'newest', label: 'Newest first' },
+  { value: 'amount_asc', label: 'Amount: low to high' },
+  { value: 'amount_desc', label: 'Amount: high to low' },
+];
+
+const CURRENCY_OPTIONS = ['INR', 'USD', 'AED', 'SGD', 'GBP', 'EUR', 'CAD', 'AUD'];
+
+/** Amounts in different currencies cannot be compared, so sorting by amount needs one currency. */
+function isAmountSort(sort: SortOption): boolean {
+  return sort === 'amount_asc' || sort === 'amount_desc';
+}
+
+function parseSort(raw: string | null, currency: string): SortOption {
+  const sort = SORT_OPTIONS.find((option) => option.value === raw)?.value ?? '';
+  return isAmountSort(sort) && !currency ? '' : sort;
+}
+
 function parsePositivePage(raw: string | null): { page: number; wasInvalid: boolean } {
   if (raw === null || raw === '') return { page: 1, wasInvalid: false };
   if (!/^\d+$/.test(raw)) return { page: 1, wasInvalid: true };
@@ -82,6 +103,7 @@ function buildExploreUrl(params: {
   currency?: string;
   minFinancialMinor?: string;
   maxFinancialMinor?: string;
+  sort?: SortOption;
 }): string {
   const qs = new URLSearchParams();
   if (params.q.trim()) qs.set('q', params.q.trim());
@@ -93,6 +115,7 @@ function buildExploreUrl(params: {
     if (params.minFinancialMinor) qs.set('minFinancialMinor', params.minFinancialMinor);
     if (params.maxFinancialMinor) qs.set('maxFinancialMinor', params.maxFinancialMinor);
   }
+  if (params.sort) qs.set('sort', params.sort);
   if (params.page > 1) qs.set('page', String(params.page));
   const queryString = qs.toString();
   return queryString ? `/explore?${queryString}` : '/explore';
@@ -126,6 +149,7 @@ function ExploreContent() {
   const urlCurrency = rawCurrency.length === 3 ? rawCurrency : '';
   const urlMinFinancial = urlCurrency ? searchParams.get('minFinancialMinor') ?? '' : '';
   const urlMaxFinancial = urlCurrency ? searchParams.get('maxFinancialMinor') ?? '' : '';
+  const urlSort = parseSort(searchParams.get('sort'), urlCurrency);
   const { page: urlPage, wasInvalid: pageWasInvalid } = parsePositivePage(searchParams.get('page'));
 
   const [queryInput, setQueryInput] = useState(urlQuery);
@@ -157,6 +181,7 @@ function ExploreContent() {
         currency: urlCurrency,
         minFinancialMinor: urlMinFinancial,
         maxFinancialMinor: urlMaxFinancial,
+        sort: urlSort,
       }),
       { scroll: false }
     );
@@ -170,6 +195,7 @@ function ExploreContent() {
     urlCurrency,
     urlMinFinancial,
     urlMaxFinancial,
+    urlSort,
   ]);
 
   // Debounce search typing by 300 ms before updating URL (resets to page 1).
@@ -189,6 +215,7 @@ function ExploreContent() {
           currency: urlCurrency,
           minFinancialMinor: urlMinFinancial,
           maxFinancialMinor: urlMaxFinancial,
+          sort: urlSort,
         }),
         { scroll: false }
       );
@@ -204,11 +231,23 @@ function ExploreContent() {
     urlCurrency,
     urlMinFinancial,
     urlMaxFinancial,
+    urlSort,
     router,
   ]);
 
   const updateFilterUrl = useCallback(
-    (overrides: Partial<{ category: string; country: string; verifiedOnly: boolean }>) => {
+    (
+      overrides: Partial<{
+        category: string;
+        country: string;
+        verifiedOnly: boolean;
+        currency: string;
+        sort: SortOption;
+      }>
+    ) => {
+      const currency = overrides.currency ?? urlCurrency;
+      // An amount range only makes sense in the currency it was entered in.
+      const keepRange = currency === urlCurrency;
       router.replace(
         buildExploreUrl({
           q: queryInput.trim(),
@@ -216,9 +255,10 @@ function ExploreContent() {
           country: overrides.country ?? urlCountry,
           verifiedOnly: overrides.verifiedOnly ?? urlVerifiedOnly,
           page: 1,
-          currency: urlCurrency,
-          minFinancialMinor: urlMinFinancial,
-          maxFinancialMinor: urlMaxFinancial,
+          currency,
+          minFinancialMinor: keepRange ? urlMinFinancial : '',
+          maxFinancialMinor: keepRange ? urlMaxFinancial : '',
+          sort: overrides.sort ?? urlSort,
         }),
         { scroll: false }
       );
@@ -232,6 +272,7 @@ function ExploreContent() {
       urlCurrency,
       urlMinFinancial,
       urlMaxFinancial,
+      urlSort,
     ]
   );
 
@@ -247,6 +288,7 @@ function ExploreContent() {
         currency: urlCurrency,
         minFinancialMinor: urlMinFinancial,
         maxFinancialMinor: urlMaxFinancial,
+        sort: urlSort,
       });
       if (mode === 'replace') {
         router.replace(nextUrl, { scroll: false });
@@ -263,6 +305,7 @@ function ExploreContent() {
       urlCurrency,
       urlMinFinancial,
       urlMaxFinancial,
+      urlSort,
     ]
   );
 
@@ -282,6 +325,7 @@ function ExploreContent() {
       if (urlMinFinancial) apiParams.set('minFinancialMinor', urlMinFinancial);
       if (urlMaxFinancial) apiParams.set('maxFinancialMinor', urlMaxFinancial);
     }
+    if (urlSort) apiParams.set('sort', urlSort);
     apiParams.set('page', String(urlPage));
     apiParams.set('limit', String(PAGE_SIZE));
 
@@ -321,6 +365,7 @@ function ExploreContent() {
         const filtered = DEMO_OPPORTUNITIES.filter((d) => {
           if (urlCategory !== 'all' && d.category !== urlCategory) return false;
           if (urlCountry !== 'All Countries' && d.country !== urlCountry) return false;
+          if (urlCurrency && d.currency !== urlCurrency) return false;
           if (!qLower) return true;
           return (
             d.title.toLowerCase().includes(qLower) ||
@@ -328,6 +373,11 @@ function ExploreContent() {
             d.country.toLowerCase().includes(qLower)
           );
         });
+        if (urlSort === 'amount_asc') {
+          filtered.sort((x, y) => x.financialMinMinor - y.financialMinMinor);
+        } else if (urlSort === 'amount_desc') {
+          filtered.sort((x, y) => y.financialMaxMinor - x.financialMaxMinor);
+        }
         const fallbackTotalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
         if (urlPage > fallbackTotalPages) {
           redirectingToValidPage = true;
@@ -377,6 +427,7 @@ function ExploreContent() {
     urlCurrency,
     urlMinFinancial,
     urlMaxFinancial,
+    urlSort,
     goToPage,
   ]);
 
@@ -424,6 +475,12 @@ function ExploreContent() {
       // Ignore transient error
     }
   };
+
+  const handleSortChange = (sort: SortOption) =>
+    updateFilterUrl(isAmountSort(sort) && !urlCurrency ? { sort, currency: 'INR' } : { sort });
+
+  const handleCurrencyChange = (currency: string) =>
+    updateFilterUrl(!currency && isAmountSort(urlSort) ? { currency, sort: '' } : { currency });
 
   const handleReset = () => {
     setQueryInput('');
@@ -557,6 +614,50 @@ function ExploreContent() {
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span className="md:hidden">Reset filters</span>
             </button>
+          </div>
+          <div className="mt-3 flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center">
+            <label htmlFor="explore-sort" className="flex items-center gap-2 text-sm text-slate-600">
+              <span className="w-20 shrink-0 font-semibold text-navy-900 sm:w-auto">Sort by</span>
+              <select
+                id="explore-sort"
+                value={urlSort}
+                onChange={(e) => handleSortChange(e.target.value as SortOption)}
+                className="min-h-[40px] flex-1 rounded-xl border border-slate-200 bg-ice-50/50 px-3 py-2 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label
+              htmlFor="explore-currency"
+              className="flex items-center gap-2 text-sm text-slate-600"
+            >
+              <span className="w-20 shrink-0 font-semibold text-navy-900 sm:w-auto">Currency</span>
+              <select
+                id="explore-currency"
+                value={urlCurrency}
+                onChange={(e) => handleCurrencyChange(e.target.value)}
+                className="min-h-[40px] flex-1 rounded-xl border border-slate-200 bg-ice-50/50 px-3 py-2 text-sm text-navy-900 focus:border-electric-500 focus:bg-white focus:outline-none"
+              >
+                <option value="">All currencies</option>
+                {(urlCurrency && !CURRENCY_OPTIONS.includes(urlCurrency)
+                  ? [...CURRENCY_OPTIONS, urlCurrency]
+                  : CURRENCY_OPTIONS
+                ).map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {isAmountSort(urlSort) && (
+              <p className="text-sm text-slate-600">
+                Showing {urlCurrency} listings only, so that amounts can be compared.
+              </p>
+            )}
           </div>
         </div>
 

@@ -238,3 +238,136 @@ export function updateConnectionEnquiryStatus(
     body: JSON.stringify({ status }),
   });
 }
+
+export interface OwnEvent {
+  _id: string;
+  slug: string;
+  title: string;
+  category: string;
+  summary: string;
+  description: string;
+  format: string;
+  ticketingType: string;
+  externalRegistrationUrl?: string | null;
+  virtualJoinUrl?: string | null;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  country: string;
+  city: string;
+  venueName?: string;
+  capacity?: number | null;
+  registeredCount?: number;
+  status: string;
+  moderationReason?: string | null;
+  isSampleSeed?: boolean;
+}
+
+/** GET /events/mine: every event of the signed-in organiser, in any status. */
+export function listMyEvents(
+  token?: string | null
+): Promise<ApiSuccessResponse<{ items: OwnEvent[] }>> {
+  return apiFetch<{ items: OwnEvent[] }>('/events/mine', { token });
+}
+
+export type ReportReason = 'misleading' | 'fraud' | 'duplicate' | 'inappropriate' | 'other';
+
+export const REPORT_REASONS: Array<{ value: ReportReason; label: string }> = [
+  { value: 'misleading', label: 'Wrong or misleading information' },
+  { value: 'fraud', label: 'Looks like a scam or fraud' },
+  { value: 'duplicate', label: 'Duplicate listing' },
+  { value: 'inappropriate', label: 'Offensive or inappropriate content' },
+  { value: 'other', label: 'Something else' },
+];
+
+/** POST /opportunities/:id/report */
+export function reportOpportunity(
+  id: string,
+  payload: { reason: ReportReason; details: string },
+  token?: string | null
+): Promise<ApiSuccessResponse<{ report: { _id: string; status: string } }>> {
+  return apiFetch(`/opportunities/${encodeURIComponent(id)}/report`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface AdminReportItem {
+  _id: string;
+  reason: ReportReason;
+  details?: string;
+  status: 'open' | 'resolved';
+  resolutionNote?: string | null;
+  resolvedAt?: string | null;
+  createdAt: string;
+  opportunityId?: { _id: string; title: string; slug: string; status: string } | null;
+  reporterUserId?: { fullName: string; email: string } | null;
+}
+
+/** GET /admin/reports?status=... */
+export function listAdminReports(
+  status: 'open' | 'resolved',
+  token?: string | null
+): Promise<ApiSuccessResponse<{ items: AdminReportItem[] }>> {
+  return apiFetch<{ items: AdminReportItem[] }>(`/admin/reports?status=${status}`, { token });
+}
+
+/** POST /admin/reports/:id/resolve */
+export function resolveAdminReport(
+  id: string,
+  note: string,
+  token?: string | null
+): Promise<ApiSuccessResponse<unknown>> {
+  return apiFetch(`/admin/reports/${encodeURIComponent(id)}/resolve`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ note }),
+  });
+}
+
+/** GET /organizations/logo-upload: false until the server has a Cloudinary account. */
+export function getLogoUploadStatus(
+  token?: string | null
+): Promise<ApiSuccessResponse<{ enabled: boolean }>> {
+  return apiFetch<{ enabled: boolean }>('/organizations/logo-upload', { token });
+}
+
+/** Sends the image straight to Cloudinary with a signature from our server, then saves it. */
+export async function uploadOrganizationLogo(
+  organizationId: string,
+  file: File,
+  token?: string | null
+): Promise<void> {
+  const path = `/organizations/${encodeURIComponent(organizationId)}`;
+  const { data } = await apiFetch<{ uploadUrl: string; fields: Record<string, string> }>(
+    `${path}/logo-upload`,
+    { method: 'POST', token }
+  );
+
+  const form = new FormData();
+  Object.entries(data.fields).forEach(([name, value]) => form.append(name, value));
+  form.append('file', file);
+  const upload = await fetch(data.uploadUrl, { method: 'POST', body: form });
+  if (!upload.ok) {
+    throw new ApiClientError(upload.status, 'LOGO_UPLOAD_FAILED', 'The image could not be uploaded. Try another PNG, JPG or WebP file.');
+  }
+  const { version, signature } = (await upload.json()) as { version: number; signature: string };
+
+  await apiFetch(`${path}/logo`, {
+    method: 'PUT',
+    token,
+    body: JSON.stringify({ version, signature }),
+  });
+}
+
+/** DELETE /organizations/:id/logo */
+export function removeOrganizationLogo(
+  organizationId: string,
+  token?: string | null
+): Promise<ApiSuccessResponse<unknown>> {
+  return apiFetch(`/organizations/${encodeURIComponent(organizationId)}/logo`, {
+    method: 'DELETE',
+    token,
+  });
+}

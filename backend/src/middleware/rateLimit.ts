@@ -54,3 +54,8 @@ export const connectionLimiter = createLimiter({
   limit: 20,
   keyGenerator: (req) => req.authUser?.id ?? ipKey(req),
 });
+export const logoUploadLimiter = createLimiter({
+  windowMs: 60 * MINUTE,
+  limit: 20,
+  keyGenerator: (req) => req.authUser?.id ?? ipKey(req),
+});

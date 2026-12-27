@@ -8,8 +8,10 @@ let owner: TestUser;
 let other: TestUser;
 let admin: TestUser;
 
+const missingLogoSettings = { CLOUDINARY_CLOUD_NAME: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '' };
+
 before(async () => {
-  app = await startTestApp('listings');
+  app = await startTestApp('listings', missingLogoSettings);
   owner = await app.createUser('owner', { roles: ['registered_user', 'franchise_brand'] });
   other = await app.createUser('other');
   admin = await app.createUser('admin', { roles: ['registered_user', 'admin'] });
@@ -254,6 +256,16 @@ describe('Confidential and saved listings', () => {
   });
 });
 
+describe('Logo upload without a Cloudinary account', () => {
+  it('says it is off, and refuses to sign an upload', async () => {
+    const status = await app.request('GET', '/organizations/logo-upload', undefined, owner);
+    assert.deepEqual(status.body.data, { enabled: false });
+    const upload = await app.request('POST', `/organizations/${owner.id}/logo-upload`, undefined, owner);
+    assert.equal(upload.status, 503);
+    assert.equal(upload.body.error.code, 'LOGO_UPLOAD_DISABLED');
+  });
+});
+
 describe('Sorting and reports', () => {
   it('sorts by amount when a currency is given', async () => {
     for (const amount of [300, 100, 200]) {
@@ -280,10 +292,14 @@ describe('Sorting and reports', () => {
 
     const open = await app.request('GET', '/admin/reports?status=open', undefined, admin);
     assert.equal(open.body.data.items.length, 1);
+    const openReports = async () =>
+      (await app.request('GET', '/admin/overview', undefined, admin)).body.data.openReports;
+    assert.equal(await openReports(), 1);
     const resolve = () =>
       app.request('POST', `/admin/reports/${open.body.data.items[0]._id}/resolve`, { note: 'Checked.' }, admin);
     assert.equal((await resolve()).status, 200);
     assert.equal((await resolve()).status, 409);
+    assert.equal(await openReports(), 0);
     assert.equal((await report()).status, 201, 'a new report is allowed after the last is resolved');
     await setStatus(_id, 'paused');
     assert.equal((await report()).status, 404);

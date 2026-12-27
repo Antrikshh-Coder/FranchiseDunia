@@ -20,6 +20,10 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().trim().optional().default(''),
   EMAIL_FROM: z.string().trim().optional().default(''),
   WEB_APP_URL: z.string().trim().url().optional().or(z.literal('')).default(''),
+  /** Logo upload stays off until all three are set. */
+  CLOUDINARY_CLOUD_NAME: z.string().trim().optional().default(''),
+  CLOUDINARY_API_KEY: z.string().trim().optional().default(''),
+  CLOUDINARY_API_SECRET: z.string().trim().optional().default(''),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -67,12 +71,19 @@ if (emailMode === 'resend') {
   }
 }
 
+const cloudinaryNames = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'] as const;
+const missingCloudinary = cloudinaryNames.filter((name) => !parsed.data[name]);
+if (missingCloudinary.length > 0 && missingCloudinary.length < cloudinaryNames.length) {
+  throw new Error(`Logo upload also needs: ${missingCloudinary.join(', ')}.`);
+}
+
 export const env = {
   ...parsed.data,
   JWT_SECRET: resolvedJwtSecret,
   isProduction,
   autoSeedDemo,
   emailMode,
+  logoUploadEnabled: missingCloudinary.length === 0,
   webAppUrl: (parsed.data.WEB_APP_URL || 'http://localhost:3000').replace(/\/+$/, ''),
   rateLimitEnabled: parsed.data.RATE_LIMIT_ENABLED
     ? parsed.data.RATE_LIMIT_ENABLED === 'true'

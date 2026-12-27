@@ -132,6 +132,7 @@ MONGODB_URI=mongodb://127.0.0.1:27017/franchisedunia PORT=5001 AUTO_SEED_DEMO=tr
 | `TRUST_PROXY` | `0` | Number of proxies in front of the API. If it is too low, all visitors share one rate limit |
 | `EMAIL_MODE` | `console` in development, else `off` | `off`, `console` or `resend` |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `WEB_APP_URL` | empty | All three are needed for `EMAIL_MODE=resend` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | empty | Set all three to turn on logo upload. Without them the site works and the logo button is hidden |
 | `RATE_LIMIT_ENABLED` | `true`, except in tests | |
 
 With `EMAIL_MODE=off`, new accounts count as verified and password reset is not available. Then also build the web app with `NEXT_PUBLIC_DISABLED_FEATURES=passwordReset,emailVerification`.

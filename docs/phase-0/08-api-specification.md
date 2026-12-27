@@ -299,7 +299,7 @@ For a confidential listing, `organizationId` is `null` and `ownerUserId` holds o
 | `GET /admin/opportunities?status=`, `GET /admin/events?status=` | At most 100. Oldest first for `pending_review` |
 | `POST /admin/opportunities/:id/decision`, `POST /admin/events/:id/decision` | `{ decision: "approve" \| "reject" \| "request_changes", reason }`. A reason of 10 to 1000 characters is needed unless approving. Each decision is written to the audit log. `409 CHANGED_MEANWHILE` when the owner edited the record at the same moment |
 | `GET /admin/reports?status=open`, `POST /admin/reports/:id/resolve` | Resolve takes `{ note }` |
-| `GET /admin/overview` | Adds `pendingOpportunities` and `pendingEvents` |
+| `GET /admin/overview` | Adds `pendingOpportunities`, `pendingEvents` and `openReports` |
 
 ### 13.3 Accounts
 
@@ -325,7 +325,18 @@ A bad token always returns `400 INVALID_OR_EXPIRED_TOKEN`. With `EMAIL_MODE=off`
 
 `virtualJoinUrl` is returned only to the organiser, admins and people who registered.
 
-### 13.5 Rate limits
+### 13.5 Organisation logos
+
+| Request | Access | Notes |
+| :--- | :--- | :--- |
+| `GET /organizations/logo-upload` | Signed in | `{ enabled }`. `false` until the three `CLOUDINARY_` settings are filled in |
+| `POST /organizations/:id/logo-upload` | Owner, verified email | Returns `{ uploadUrl, fields }`, signed for this organisation only. `503 LOGO_UPLOAD_DISABLED` when off |
+| `PUT /organizations/:id/logo` | Owner, verified email | `{ version, signature }` from Cloudinary's reply. The API checks the signature and builds `logoUrl` itself |
+| `DELETE /organizations/:id/logo` | Owner | Clears `logoUrl`. The image file stays in Cloudinary |
+
+The browser sends the image straight to Cloudinary, so the API secret never leaves the server. The web app accepts PNG, JPG and WebP up to 2 MB. Cloudinary enforces the file types, but the size limit is checked only in the browser. A new logo is not reviewed by an admin before it shows. Public listings include `organizationId.logoUrl`, except confidential ones.
+
+### 13.6 Rate limits
 
 | Route | Limit |
 | :--- | :--- |
@@ -333,5 +344,5 @@ A bad token always returns `400 INVALID_OR_EXPIRED_TOKEN`. With `EMAIL_MODE=off`
 | Register | 10 per hour per IP |
 | Forgot password, resend verification | 5 per hour per IP, counted together |
 | Contact form | 5 per hour per IP |
-| New enquiries | 20 per hour per user |
+| New enquiries, logo uploads | 20 per hour per user, counted separately |
 | Everything else, except `/health` | 600 per 15 minutes per IP |

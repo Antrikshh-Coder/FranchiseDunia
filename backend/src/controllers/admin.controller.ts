@@ -4,6 +4,7 @@ import {
   AdminActivityLogModel,
   EventModel,
   InvestmentJurisdictionModel,
+  ListingReportModel,
   OpportunityModel,
   OrganizationModel,
   UserModel,
@@ -25,12 +26,14 @@ export async function handleAdminOverview(_req: Request, res: Response): Promise
     totalUsers,
     pendingOpportunities,
     pendingEvents,
+    openReports,
   ] = await Promise.all([
     VerificationRequestModel.countDocuments({ status: 'pending' }),
     OpportunityModel.countDocuments({ status: 'published' }),
     UserModel.countDocuments(),
     OpportunityModel.countDocuments({ status: 'pending_review' }),
     EventModel.countDocuments({ status: 'pending_review' }),
+    ListingReportModel.countDocuments({ status: 'open' }),
   ]);
 
   sendSuccess(res, {
@@ -39,6 +42,7 @@ export async function handleAdminOverview(_req: Request, res: Response): Promise
     registeredUsers: totalUsers,
     pendingOpportunities,
     pendingEvents,
+    openReports,
   });
 }
 

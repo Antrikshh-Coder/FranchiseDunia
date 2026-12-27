@@ -211,7 +211,7 @@ export async function handleListOpportunities(req: Request, res: Response): Prom
   const skip = (query.page - 1) * query.limit;
   const [items, total] = await Promise.all([
     OpportunityModel.find(filter)
-      .populate('organizationId', 'name slug verificationStatus headquartersCountry')
+      .populate('organizationId', 'name slug logoUrl verificationStatus headquartersCountry')
       .sort(LIST_ORDER[query.sort ?? 'default'])
       .skip(skip)
       .limit(query.limit)
@@ -251,7 +251,7 @@ export async function handleCompareOpportunities(req: Request, res: Response): P
     _id: { $in: idList },
     status: 'published',
   })
-    .populate('organizationId', 'name slug verificationStatus')
+    .populate('organizationId', 'name slug logoUrl verificationStatus')
     .lean();
 
   sendSuccess(res, { items: items.map(toPublicListing) });
@@ -263,7 +263,7 @@ export async function handleListMyOpportunities(req: Request, res: Response): Pr
   }
 
   const items = await OpportunityModel.find({ ownerUserId: req.authUser.id })
-    .populate('organizationId', 'name slug verificationStatus')
+    .populate('organizationId', 'name slug logoUrl verificationStatus')
     .sort({ createdAt: -1 })
     .lean();
 
@@ -280,7 +280,7 @@ export async function handleGetOpportunityBySlug(req: Request, res: Response): P
   const { slug } = req.params;
 
   const opportunity = await OpportunityModel.findOne({ slug, status: 'published' })
-    .populate('organizationId', 'name slug verificationStatus tagline websiteUrl headquartersCountry')
+    .populate('organizationId', 'name slug logoUrl verificationStatus tagline websiteUrl headquartersCountry')
     .populate('ownerUserId', 'fullName headline country')
     .select('+confidentialDetails.legalEntityName +confidentialDetails.exactAddress +confidentialDetails.diligenceSummary');
 

@@ -230,7 +230,7 @@ describe('Confidential and saved listings', () => {
       const data = reply.body.data;
       const listing = data.opportunity ?? data.items?.[0] ?? data.opportunities[0];
       assert.equal(listing.organizationId, null);
-      assert.deepEqual(listing.ownerUserId, { _id: owner.id });
+      assert.equal(listing.ownerUserId, null);
       assert.ok(!JSON.stringify(reply.body).includes('Test owner'));
     }
     for (const user of [owner, admin]) {
@@ -263,6 +263,51 @@ describe('Logo upload without a Cloudinary account', () => {
     const upload = await app.request('POST', `/organizations/${owner.id}/logo-upload`, undefined, owner);
     assert.equal(upload.status, 503);
     assert.equal(upload.body.error.code, 'LOGO_UPLOAD_DISABLED');
+  });
+});
+
+describe('Limits and verification badge', () => {
+  it('refuses values that would break the pages', async () => {
+    const details = { royaltyBps: 500, unitFormats: ['Kiosk', 'High street'] };
+    const good = await app.request('POST', '/opportunities', { ...LISTING, details }, owner);
+    assert.equal(good.status, 201);
+    const bad = [
+      { currency: '12$' },
+      { financialMaxMinor: 1e300 },
+      { highlights: Array(21).fill('x') },
+      { details: { royaltyBps: { nested: true } } },
+      { organizationId: '507f1f77bcf86cd799439011' },
+    ];
+    for (const fields of bad) {
+      const res = await app.request('POST', '/opportunities', { ...LISTING, ...fields }, owner);
+      assert.ok([400, 403].includes(res.status), JSON.stringify(fields));
+    }
+  });
+
+  it('removes the badge from listings when a new check of the organisation fails', async () => {
+    const seller = await app.createUser('badge-owner');
+    const { _id, organizationId } = (await app.request('POST', '/opportunities', LISTING, seller)).body.data
+      .opportunity;
+    const review = async (decision: string) => {
+      const sent = await app.request(
+        'POST',
+        '/verifications',
+        {
+          targetId: organizationId,
+          legalEntityName: 'Test Company Ltd',
+          registrationNumber: 'REG-123',
+          jurisdictionCountry: 'India',
+          officialWebsite: 'https://example.com',
+        },
+        seller
+      );
+      const id = sent.body.data.verificationRequest._id;
+      await app.request('POST', `/admin/verifications/${id}/decision`, { decision, rejectionReason: 'Checked' }, admin);
+      const list = await app.request('GET', '/opportunities/mine', undefined, seller);
+      return list.body.data.items.find((item: { _id: string }) => item._id === _id).verificationStatus;
+    };
+    assert.equal(await review('verified'), 'verified');
+    assert.equal(await review('rejected'), 'unverified');
   });
 });
 

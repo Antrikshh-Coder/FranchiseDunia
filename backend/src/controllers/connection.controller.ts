@@ -17,8 +17,9 @@ import { AppError } from '../utils/AppError';
 import { sendSuccess } from '../utils/apiResponse';
 
 export const createConnectionSchema = z.object({
-  recipientId: z.string().trim().min(1),
-  opportunityId: z.string().trim().optional().nullable(),
+  opportunityId: z.string().trim().min(1),
+  /** Not needed: the request goes to the owner of the listing. */
+  recipientId: z.string().trim().optional(),
   senderRoleContext: z.string().trim().min(2).max(60).default('investor'),
   introMessage: z.string().trim().min(10).max(1000),
   statedBudget: z
@@ -49,29 +50,25 @@ export async function handleCreateConnection(req: Request, res: Response): Promi
   }
   const body = req.body as z.infer<typeof createConnectionSchema>;
 
-  if (body.recipientId === req.authUser.id) {
+  const listing = await OpportunityModel.findOne({ _id: body.opportunityId, status: 'published' });
+  if (!listing) {
+    throw new AppError(404, 'OPPORTUNITY_NOT_FOUND', 'Referenced opportunity not found.');
+  }
+  const recipientId = listing.ownerUserId.toString();
+  if (body.recipientId && body.recipientId !== recipientId) {
+    throw new AppError(400, 'RECIPIENT_MISMATCH', 'The recipient does not own this opportunity.');
+  }
+  if (recipientId === req.authUser.id) {
     throw new AppError(400, 'CANNOT_CONNECT_SELF', 'You cannot send a connection request to yourself.');
   }
-
-  let listingTitle: string | null = null;
-  if (body.opportunityId) {
-    const opp = await OpportunityModel.findOne({ _id: body.opportunityId, status: 'published' });
-    if (!opp) {
-      throw new AppError(404, 'OPPORTUNITY_NOT_FOUND', 'Referenced opportunity not found.');
-    }
-    if (opp.ownerUserId.toString() !== body.recipientId) {
-      throw new AppError(400, 'RECIPIENT_MISMATCH', 'The recipient does not own this opportunity.');
-    }
-    listingTitle = opp.title;
-  }
-  if (!(await UserModel.exists({ _id: body.recipientId, accountStatus: 'active' }))) {
+  if (!(await UserModel.exists({ _id: recipientId, accountStatus: 'active' }))) {
     throw new AppError(404, 'RECIPIENT_NOT_FOUND', 'This member was not found.');
   }
 
   const existing = await ConnectionModel.findOne({
     senderId: req.authUser.id,
-    recipientId: body.recipientId,
-    opportunityId: body.opportunityId || null,
+    recipientId,
+    opportunityId: listing._id,
     status: { $in: ['pending', 'accepted'] },
   });
 
@@ -85,16 +82,28 @@ export async function handleCreateConnection(req: Request, res: Response): Promi
 
   const connection = await ConnectionModel.create({
     senderId: req.authUser.id,
-    recipientId: body.recipientId,
-    opportunityId: body.opportunityId || null,
+    recipientId,
+    opportunityId: listing._id,
     senderRoleContext: body.senderRoleContext,
     introMessage: body.introMessage,
     statedBudget: body.statedBudget || null,
     status: 'pending',
   });
-  notifyNewEnquiry(connection.recipientId, req.authUser.fullName, listingTitle);
+  notifyNewEnquiry(connection.recipientId, req.authUser.fullName, listing.title);
 
-  sendSuccess(res, { connection }, 201);
+  // Without the recipient, because the owner of a confidential listing is anonymous.
+  sendSuccess(
+    res,
+    {
+      connection: {
+        _id: connection._id,
+        opportunityId: connection.opportunityId,
+        status: connection.status,
+        createdAt: connection.createdAt,
+      },
+    },
+    201
+  );
 }
 
 export async function handleListConnections(req: Request, res: Response): Promise<void> {
@@ -126,7 +135,7 @@ export async function handleListConnections(req: Request, res: Response): Promis
         ...item,
         senderId: showEmail ? item.senderId : withoutEmail(item.senderId),
         recipientId: hideOwner
-          ? item.recipientId && { _id: item.recipientId._id }
+          ? null
           : showEmail
             ? item.recipientId
             : withoutEmail(item.recipientId),
@@ -203,16 +212,22 @@ export async function handleRespondConnection(req: Request, res: Response): Prom
   if (conn.recipientId.toString() !== req.authUser.id) {
     throw new AppError(403, 'NOT_RECIPIENT', 'Only the recipient can respond to this request.');
   }
-  if (conn.status !== 'pending') {
+
+  // The status is part of the filter, so two clicks at once cannot open two conversations.
+  const updated = await ConnectionModel.findOneAndUpdate(
+    { _id: conn._id, status: 'pending' },
+    {
+      $set: {
+        status: decision === 'accept' ? 'accepted' : 'declined',
+        respondedAt: new Date(),
+        confidentialAccessGranted: decision === 'accept' && grantConfidentialAccess,
+      },
+    },
+    { new: true }
+  );
+  if (!updated) {
     throw new AppError(409, 'ALREADY_RESPONDED', 'This connection request has already been handled.');
   }
-
-  conn.status = decision === 'accept' ? 'accepted' : 'declined';
-  conn.respondedAt = new Date();
-  if (decision === 'accept' && grantConfidentialAccess) {
-    conn.confidentialAccessGranted = true;
-  }
-  await conn.save();
 
   let conversationId: string | null = null;
   if (decision === 'accept') {
@@ -236,7 +251,7 @@ export async function handleRespondConnection(req: Request, res: Response): Prom
     await getListingTitle(conn.opportunityId)
   );
 
-  sendSuccess(res, { connection: conn, conversationId });
+  sendSuccess(res, { connection: updated, conversationId });
 }
 
 export async function handleListConversations(req: Request, res: Response): Promise<void> {
@@ -260,14 +275,14 @@ export async function handleListConversations(req: Request, res: Response): Prom
       connectionId: item.connectionId?._id ?? null,
       participantIds: isOwnerHidden(item.opportunityId, item.connectionId, viewerId)
         ? item.participantIds.map((user: { _id: { toString(): string } }) =>
-            user._id.toString() === viewerId ? user : { _id: user._id, fullName: HIDDEN_OWNER_NAME }
+            user._id.toString() === viewerId ? user : HIDDEN_OWNER
           )
         : item.participantIds,
     })),
   });
 }
 
-const HIDDEN_OWNER_NAME = 'Listing Owner';
+const HIDDEN_OWNER = { _id: 'hidden-owner', fullName: 'Listing Owner' };
 
 /** The owner of a confidential listing stays anonymous until they grant access. */
 function isOwnerHidden(
@@ -318,7 +333,7 @@ export async function handleGetConversationMessages(req: Request, res: Response)
   sendSuccess(res, {
     messages: messages.map((message) =>
       hideOwner && message.senderId && message.senderId._id.toString() !== viewerId
-        ? { ...message, senderId: { _id: message.senderId._id, fullName: HIDDEN_OWNER_NAME } }
+        ? { ...message, senderId: HIDDEN_OWNER }
         : message
     ),
   });

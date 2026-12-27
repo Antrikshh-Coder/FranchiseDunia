@@ -41,6 +41,13 @@ export const compareQuerySchema = z.object({
   ids: z.string().trim().min(1),
 });
 
+const currencyCode = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z]{3}$/, 'Use a three-letter currency code, such as INR.')
+  .transform((code) => code.toUpperCase());
+const amountMinor = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+
 const opportunityFields = z.object({
   organizationId: z.string().trim().optional(),
   opportunityType: z.enum([
@@ -56,13 +63,22 @@ const opportunityFields = z.object({
   description: z.string().trim().min(15).max(8000),
   country: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80),
-  targetRegions: z.array(z.string().trim()),
-  currency: z.string().trim().length(3),
-  financialMinMinor: z.number().int().min(0),
-  financialMaxMinor: z.number().int().min(0),
+  targetRegions: z.array(z.string().trim().max(80)).max(50),
+  currency: currencyCode,
+  financialMinMinor: amountMinor,
+  financialMaxMinor: amountMinor,
   confidentialMode: z.boolean(),
-  details: z.record(z.unknown()),
-  highlights: z.array(z.string().trim()),
+  details: z.record(
+    z.string().max(60),
+    z.union([
+      z.string().trim().max(1000),
+      z.number().finite(),
+      z.boolean(),
+      z.null(),
+      z.array(z.string().trim().max(200)).max(20),
+    ])
+  ),
+  highlights: z.array(z.string().trim().max(200)).max(20),
 });
 
 const INVALID_RANGE_MESSAGE = 'Minimum financial amount cannot exceed maximum.';
@@ -288,17 +304,13 @@ export async function handleGetOpportunityBySlug(req: Request, res: Response): P
     throw new AppError(404, 'NOT_FOUND', 'Opportunity not found.');
   }
 
+  const isOwner = req.authUser?.id === opportunity.ownerUserId?._id?.toString();
   let isSaved = false;
   let connectionStatus: string | null = null;
   let confidentialAccessGranted = false;
 
-  const ownerRef = opportunity.ownerUserId as unknown as
-    | { _id: { toString(): string } }
-    | { toString(): string };
-  const ownerId = '_id' in ownerRef ? ownerRef._id.toString() : ownerRef.toString();
-
   if (req.authUser) {
-    if (req.authUser.id === ownerId || req.authUser.roles.includes('admin')) {
+    if (isOwner || req.authUser.roles.includes('admin')) {
       confidentialAccessGranted = true;
     }
 
@@ -328,6 +340,7 @@ export async function handleGetOpportunityBySlug(req: Request, res: Response): P
   sendSuccess(res, {
     opportunity: sanitizedOpportunity,
     viewerState: {
+      isOwner,
       isSaved,
       connectionStatus,
       confidentialAccessGranted,
@@ -350,6 +363,9 @@ export async function handleCreateOpportunity(req: Request, res: Response): Prom
     ? await OrganizationModel.findOne({ _id: body.organizationId, ownerUserId: req.authUser.id })
     : await OrganizationModel.findOne({ ownerUserId: req.authUser.id });
 
+  if (!org && body.organizationId) {
+    throw new AppError(403, 'NOT_OWNER', 'Organization not found or not owned by you.');
+  }
   if (!org) {
     const orgBaseSlug = req.authUser.fullName
       .toLowerCase()
@@ -388,7 +404,7 @@ export async function handleCreateOpportunity(req: Request, res: Response): Prom
     country: body.country,
     city: body.city,
     targetRegions: body.targetRegions.length > 0 ? body.targetRegions : [body.country],
-    currency: body.currency.toUpperCase(),
+    currency: body.currency,
     financialMinMinor: body.financialMinMinor,
     financialMaxMinor: body.financialMaxMinor,
     confidentialMode: body.confidentialMode,

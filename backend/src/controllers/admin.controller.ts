@@ -88,12 +88,14 @@ export async function handleAdminVerificationDecision(req: Request, res: Respons
       { _id: record.targetId },
       { $set: { verificationStatus: decision } }
     );
-    if (decision === 'verified' || decision === 'revoked') {
-      await OpportunityModel.updateMany(
-        { organizationId: record.targetId },
-        { $set: { verificationStatus: decision } }
-      );
-    }
+    const isBadgeDecision = decision === 'verified' || decision === 'revoked';
+    // Listings carry the badge of their organisation, so they must lose it together.
+    await OpportunityModel.updateMany(
+      isBadgeDecision
+        ? { organizationId: record.targetId }
+        : { organizationId: record.targetId, verificationStatus: 'verified' },
+      { $set: { verificationStatus: isBadgeDecision ? decision : 'unverified' } }
+    );
   } else {
     await OpportunityModel.updateOne(
       { _id: record.targetId },

@@ -38,7 +38,7 @@ export function createApp(): express.Application {
   });
   app.use('/api/v1', generalLimiter);
   app.use(cookieParser());
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/v1', apiRouter);
 

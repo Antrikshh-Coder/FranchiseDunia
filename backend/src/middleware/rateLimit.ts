@@ -22,9 +22,10 @@ function ipKey(req: Request): string {
   return ipKeyGenerator(req.ip ?? 'unknown');
 }
 
+/** People in one office or classroom share an IP address, so this has to leave room for all of them. */
 export const generalLimiter = createLimiter({
   windowMs: 15 * MINUTE,
-  limit: 600,
+  limit: 3000,
   skip: (req) => req.path.startsWith('/health'),
 });
 

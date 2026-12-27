@@ -55,7 +55,7 @@ const LISTINGS: ModerationTarget = {
   closedStatuses: ['archived'],
   notApprovable: ['published', 'paused'],
   listFields:
-    'slug title opportunityType sector summary description country city currency financialMinMinor financialMaxMinor status moderationReason isSampleSeed createdAt updatedAt ownerUserId organizationId',
+    'slug title opportunityType sector summary description country city currency financialMinMinor financialMaxMinor status moderationReason targetRegions highlights details confidentialMode isSampleSeed createdAt updatedAt ownerUserId organizationId',
 };
 
 const EVENTS: ModerationTarget = {
@@ -66,7 +66,7 @@ const EVENTS: ModerationTarget = {
   closedStatuses: ['cancelled', 'completed'],
   notApprovable: ['published'],
   listFields:
-    'slug title category format summary description country city venueName startAt endAt status moderationReason isSampleSeed createdAt updatedAt organiserUserId organizationId',
+    'slug title category format summary description country city venueName startAt endAt timezone capacity ticketingType externalRegistrationUrl +virtualJoinUrl status moderationReason isSampleSeed createdAt updatedAt organiserUserId organizationId',
 };
 
 async function listForReview(target: ModerationTarget, status: string | undefined) {

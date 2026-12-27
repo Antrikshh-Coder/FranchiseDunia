@@ -290,7 +290,7 @@ General rules: `400` bad input, `401` signed out, `403` not allowed, `404` no su
 | `GET /opportunities?sort=` | Public | `newest`, `amount_asc`, `amount_desc`. Amounts also need `currency` |
 | `POST /opportunities/:id/report` | Signed in | `{ reason, details? }`. One open report per person: `409 ALREADY_REPORTED` |
 
-For a confidential listing, `organizationId` is `null` and `ownerUserId` holds only `_id`, except on the detail page for the owner, an admin, or a buyer who was given access. The owner's id is still visible because the Connect button needs it.
+For a confidential listing, `organizationId` and `ownerUserId` are both `null`, except on the detail page for the owner, an admin, or a buyer who was given access. The detail page's `viewerState.isOwner` says whether the viewer owns the listing.
 
 ### 13.2 Admin
 
@@ -316,7 +316,7 @@ A bad token always returns `400 INVALID_OR_EXPIRED_TOKEN`. With `EMAIL_MODE=off`
 
 | Request | Access | Notes |
 | :--- | :--- | :--- |
-| `POST /connections` | Verified email | The listing must be published, and `recipientId` must be its owner |
+| `POST /connections` | Verified email | `opportunityId` is required and the listing must be published. The request goes to its owner, so `recipientId` is optional |
 | `PATCH /connections/:id/status` | Recipient | `new`, `contacted`, `in_discussion`, `converted`, `closed`. Separate from accepting the request |
 | `GET /connections` | Signed in | Adds `enquiryStatus` and `enquiryStatusHistory`. Shows email addresses only once accepted |
 | `POST /events` | Organiser roles, verified email | Saved as `pending_review`. Accepts `virtualJoinUrl` |
@@ -345,4 +345,4 @@ The browser sends the image straight to Cloudinary, so the API secret never leav
 | Forgot password, resend verification | 5 per hour per IP, counted together |
 | Contact form | 5 per hour per IP |
 | New enquiries, logo uploads | 20 per hour per user, counted separately |
-| Everything else, except `/health` | 600 per 15 minutes per IP |
+| Everything else, except `/health` | 3000 per 15 minutes per IP |

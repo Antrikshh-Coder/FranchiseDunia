@@ -18,6 +18,15 @@ export const registerEventSchema = z.object({
   attendeeNotes: z.string().trim().max(400).optional(),
 });
 
+function isTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const eventFields = z.object({
   title: z.string().trim().min(5).max(140),
   category: z.string().trim().min(2).max(60),
@@ -29,7 +38,7 @@ const eventFields = z.object({
   virtualJoinUrl: httpUrl.nullable().optional(),
   startAt: z.string().datetime(),
   endAt: z.string().datetime(),
-  timezone: z.string().trim().min(2),
+  timezone: z.string().trim().max(60).refine(isTimezone, 'Unknown time zone.'),
   country: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80),
   venueName: z.string().trim().max(120).optional(),
@@ -75,7 +84,7 @@ export async function handleListEvents(req: Request, res: Response): Promise<voi
   const query = req.query as z.infer<typeof listEventsQuerySchema>;
   const filter: Record<string, unknown> = {
     status: 'published',
-    startAt: { $exists: true },
+    endAt: { $gte: new Date() },
     format: { $in: ['in_person', 'virtual', 'hybrid'] },
   };
 
@@ -110,11 +119,19 @@ export async function handleListMyRegistrations(req: Request, res: Response): Pr
     userId: req.authUser.id,
     status: 'confirmed',
   })
-    .populate({ path: 'eventId', select: '+virtualJoinUrl' })
+    .populate({ path: 'eventId', select: '+virtualJoinUrl -moderationReason' })
     .sort({ registeredAt: -1 })
     .lean();
 
-  sendSuccess(res, { registrations });
+  sendSuccess(res, {
+    registrations: registrations.map((registration) => {
+      const event = registration.eventId;
+      // An edited event is reviewed again, and its new link is not shown before that.
+      return event && event.status !== 'published'
+        ? { ...registration, eventId: { ...event, virtualJoinUrl: null } }
+        : registration;
+    }),
+  });
 }
 
 export async function handleListMyEvents(req: Request, res: Response): Promise<void> {
@@ -324,6 +341,13 @@ export async function handleRegisterForEvent(req: Request, res: Response): Promi
     passCode,
     shareProfileWithOrganiser,
     attendeeNotes,
+  }).catch(async (err: unknown) => {
+    // Give the seat back, for example when two clicks arrive at once.
+    await EventModel.updateOne({ _id: event._id }, { $inc: { registeredCount: -1 } });
+    if ((err as { code?: number }).code === 11000) {
+      throw new AppError(409, 'ALREADY_REGISTERED', 'You are already registered for this event.');
+    }
+    throw err;
   });
 
   sendSuccess(

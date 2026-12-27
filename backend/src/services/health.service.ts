@@ -22,7 +22,11 @@ export function getHealthStatus(): { statusCode: number; report: HealthReport } 
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     },
-    database: dbHealth,
+    // The full error can name the database server, so the live site keeps it in the log only.
+    database:
+      env.isProduction && dbHealth.error
+        ? { ...dbHealth, error: 'The database is not available.' }
+        : dbHealth,
   };
 
   // HTTP 200 reports honest database state; 503 only if explicitly requested in strict readiness checks

@@ -40,7 +40,7 @@ describe('Enquiries', () => {
     const wrong = await connect(id, admin.id);
     assert.equal(wrong.status, 400);
     assert.equal(wrong.body.error.code, 'RECIPIENT_MISMATCH');
-    assert.equal((await connect(null, new mongoose.Types.ObjectId().toString())).status, 404);
+    assert.equal((await connect(new mongoose.Types.ObjectId().toString())).status, 404);
     await app.request('PATCH', `/opportunities/${id}/status`, { status: 'paused' }, owner);
     assert.equal((await connect(id)).status, 404);
   });
@@ -124,13 +124,34 @@ describe('Enquiries', () => {
     };
 
     const hidden = await run(false);
-    assert.deepEqual(hidden.connection.recipientId, { _id: owner.id });
+    assert.equal(hidden.connection.recipientId, null);
     assert.ok(!JSON.stringify(hidden).includes('Test owner'));
+    assert.ok(!JSON.stringify(hidden).includes(owner.id), 'the id also appears on public listings');
     assert.ok(JSON.stringify(hidden.conversation).includes('Test investor'));
     const granted = await run(true);
     assert.equal(granted.connection.recipientId.fullName, 'Test owner');
     assert.ok(JSON.stringify(granted.conversation).includes('Test owner'));
     assert.ok(JSON.stringify(granted.messages).includes('Test owner'));
+  });
+
+  it('needs a listing, so nobody can look up who an id belongs to', async () => {
+    assert.equal((await connect(null)).status, 400);
+    const listing = await publishListing({ confidentialMode: true });
+    const sent = await app.request(
+      'POST',
+      '/connections',
+      { opportunityId: listing, introMessage: 'I would like to know more.' },
+      investor
+    );
+    assert.equal(sent.status, 201);
+    assert.ok(!JSON.stringify(sent.body).includes(owner.id));
+  });
+
+  it('opens one conversation when Accept is clicked twice', async () => {
+    const conn = (await connect(await publishListing())).body.data.connection._id;
+    const accept = () => app.request('POST', `/connections/${conn}/respond`, { decision: 'accept' }, owner);
+    const replies = await Promise.all([accept(), accept()]);
+    assert.deepEqual(replies.map((reply) => reply.status).sort(), [200, 409]);
   });
 
   it('still works when emails cannot be sent', async () => {
@@ -162,6 +183,8 @@ describe('Events', () => {
     assert.ok(overview.body.data.pendingEvents >= 1);
     const queue = await app.request('GET', '/admin/events?status=pending_review', undefined, admin);
     assert.equal(queue.body.data.items[0].organiserUserId.email, owner.email);
+    const queued = queue.body.data.items.find((item: { _id: string }) => item._id === event._id);
+    assert.equal(queued.virtualJoinUrl, 'https://meet.example.com/abc', 'admins review the link too');
 
     assert.equal((await approve(event._id)).body.data.event.status, 'published');
     await app.waitForEmail(owner.email, /event is live/);
@@ -177,11 +200,42 @@ describe('Events', () => {
     assert.equal(await link(investor), 'https://meet.example.com/abc');
   });
 
+  it('counts one seat for a double click, hides an unreviewed link, and drops past events', async () => {
+    const event = (await create()).body.data.event;
+    await approve(event._id);
+    const register = () => app.request('POST', `/events/${event._id}/register`, {}, investor);
+    const replies = await Promise.all([register(), register(), register()]);
+    assert.deepEqual(replies.map((reply) => reply.status).sort(), [201, 409, 409]);
+    const { EventModel } = await import('../models');
+    assert.equal((await EventModel.findById(event._id)).registeredCount, 1);
+
+    const pass = async () =>
+      (await app.request('GET', '/events/registrations/mine', undefined, investor)).body.data.registrations.find(
+        (item: { eventId: { _id: string } }) => item.eventId._id === event._id
+      ).eventId;
+    assert.equal((await pass()).virtualJoinUrl, 'https://meet.example.com/abc');
+    await app.request('PATCH', `/events/${event._id}`, { virtualJoinUrl: 'https://new.example.com' }, owner);
+    assert.equal((await pass()).virtualJoinUrl, null);
+    await app.request(
+      'POST',
+      `/admin/events/${event._id}/decision`,
+      { decision: 'reject', reason: 'A private note to the organiser.' },
+      admin
+    );
+    assert.ok(!('moderationReason' in (await pass())));
+
+    const past = (await create()).body.data.event;
+    await approve(past._id);
+    await EventModel.updateOne({ _id: past._id }, { $set: { endAt: new Date(Date.now() - 1000) } });
+    assert.ok(!(await publicSlugs()).includes(past.slug));
+  });
+
   it('refuses impossible dates and unsafe links', async () => {
     const bad = [
       { endAt: daysFromNow(9) },
       { startAt: daysFromNow(-1), endAt: daysFromNow(1) },
       { virtualJoinUrl: 'javascript:alert(1)' },
+      { timezone: 'Mars/Base' },
       { ticketingType: 'external_paid' },
       { ticketingType: 'external_paid', externalRegistrationUrl: 'javascript:alert(1)' },
     ];

@@ -5,7 +5,12 @@ import { logger } from './logger';
 
 export type DatabaseStatus = 'connected' | 'connecting' | 'disconnected' | 'unconfigured' | 'unavailable';
 
+const FIRST_RETRY_MS = 2_000;
+const MAX_RETRY_MS = 60_000;
+
 let lastConnectionError: string | null = null;
+let retryTimer: NodeJS.Timeout | null = null;
+let stopped = false;
 
 function mapReadyState(readyState: number): DatabaseStatus {
   switch (readyState) {
@@ -23,9 +28,10 @@ function mapReadyState(readyState: number): DatabaseStatus {
 /**
  * Connects to MongoDB when MONGODB_URI is configured.
  * Never throws on startup failure so the API can start cleanly and report
- * honest degraded database status via GET /api/v1/health.
+ * honest degraded database status via GET /api/v1/health. A failed first attempt is
+ * retried with a growing delay. After that the MongoDB driver reconnects by itself.
  */
-export async function connectDatabase(): Promise<void> {
+export async function connectDatabase(retryDelayMs = FIRST_RETRY_MS): Promise<void> {
   if (!env.MONGODB_URI) {
     lastConnectionError = null;
     logger.warn('MONGODB_URI is not set. Backend starting without an active database connection.');
@@ -44,10 +50,19 @@ export async function connectDatabase(): Promise<void> {
   } catch (error) {
     lastConnectionError = error instanceof Error ? error.message : 'Unknown MongoDB connection error';
     logger.error({ err: error }, 'Failed to connect to MongoDB; continuing in degraded mode');
+
+    if (env.NODE_ENV !== 'test' && !stopped && mongoose.connection.readyState !== 1) {
+      logger.info({ retryInMs: retryDelayMs }, 'Will try MongoDB again');
+      retryTimer = setTimeout(() => {
+        void connectDatabase(Math.min(retryDelayMs * 2, MAX_RETRY_MS));
+      }, retryDelayMs);
+    }
   }
 }
 
 export async function disconnectDatabase(): Promise<void> {
+  stopped = true;
+  if (retryTimer) clearTimeout(retryTimer);
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }

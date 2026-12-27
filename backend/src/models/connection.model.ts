@@ -1,5 +1,9 @@
 import mongoose, { Schema, type Document } from 'mongoose';
 
+/** How far the owner has got with an enquiry. Separate from `status`, which is the request itself. */
+export const ENQUIRY_STATUSES = ['new', 'contacted', 'in_discussion', 'converted', 'closed'] as const;
+export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
+
 export interface IConnection extends Document {
   senderId: mongoose.Types.ObjectId;
   recipientId: mongoose.Types.ObjectId;
@@ -8,6 +12,8 @@ export interface IConnection extends Document {
   introMessage: string;
   statedBudget?: { amountMinor: number; currency: string } | null;
   status: 'pending' | 'accepted' | 'declined' | 'blocked';
+  enquiryStatus: EnquiryStatus;
+  enquiryStatusHistory: Array<{ status: EnquiryStatus; changedAt: Date }>;
   confidentialAccessGranted: boolean;
   respondedAt?: Date | null;
   createdAt: Date;
@@ -32,6 +38,17 @@ const connectionSchema = new Schema<IConnection>(
       type: String,
       enum: ['pending', 'accepted', 'declined', 'blocked'],
       default: 'pending',
+    },
+    enquiryStatus: { type: String, enum: ENQUIRY_STATUSES, default: 'new' },
+    enquiryStatusHistory: {
+      type: [
+        {
+          _id: false,
+          status: { type: String, enum: ENQUIRY_STATUSES, required: true },
+          changedAt: { type: Date, required: true },
+        },
+      ],
+      default: [],
     },
     confidentialAccessGranted: { type: Boolean, default: false },
     respondedAt: { type: Date, default: null },

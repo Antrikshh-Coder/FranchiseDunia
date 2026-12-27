@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { OpportunityModel, OrganizationModel, VerificationRequestModel } from '../models';
 import { AppError } from '../utils/AppError';
 import { sendSuccess } from '../utils/apiResponse';
+import { httpUrl } from '../utils/httpUrl';
 
 export const submitVerificationSchema = z.object({
   targetType: z.enum(['organization', 'opportunity']).default('organization'),
@@ -10,7 +11,7 @@ export const submitVerificationSchema = z.object({
   legalEntityName: z.string().trim().min(2).max(160),
   registrationNumber: z.string().trim().min(3).max(80),
   jurisdictionCountry: z.string().trim().min(2).max(80),
-  officialWebsite: z.string().trim().url(),
+  officialWebsite: httpUrl,
   supportingNotes: z.string().trim().max(1000).optional(),
 });
 

@@ -4,10 +4,11 @@ export { OpportunityModel, type IOpportunity, type OpportunityType } from './opp
 export { EventModel, type IEvent } from './event.model';
 export { EventRegistrationModel } from './eventRegistration.model';
 export { SavedOpportunityModel } from './savedOpportunity.model';
-export { ConnectionModel, type IConnection } from './connection.model';
+export { ConnectionModel, ENQUIRY_STATUSES, type IConnection } from './connection.model';
 export { ConversationModel } from './conversation.model';
 export { MessageModel } from './message.model';
 export { VerificationRequestModel } from './verificationRequest.model';
 export { AdminActivityLogModel } from './adminActivityLog.model';
 export { InvestmentJurisdictionModel } from './investmentJurisdiction.model';
+export { ListingReportModel, REPORT_REASONS } from './listingReport.model';
 export { InquiryModel, type IInquiry, type InquiryType } from './inquiry.model';

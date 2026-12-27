@@ -21,6 +21,7 @@ export interface IEvent extends Document {
   capacity?: number | null;
   registeredCount: number;
   status: 'draft' | 'pending_review' | 'published' | 'rejected' | 'cancelled' | 'completed';
+  moderationReason?: string | null;
   isSampleSeed: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -50,8 +51,9 @@ const eventSchema = new Schema<IEvent>(
     status: {
       type: String,
       enum: ['draft', 'pending_review', 'published', 'rejected', 'cancelled', 'completed'],
-      default: 'published',
+      default: 'pending_review',
     },
+    moderationReason: { type: String, default: null },
     isSampleSeed: { type: Boolean, default: false },
   },
   { timestamps: true }

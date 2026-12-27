@@ -1,6 +1,18 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { ConnectionModel, ConversationModel, MessageModel, OpportunityModel } from '../models';
+import {
+  ConnectionModel,
+  ConversationModel,
+  ENQUIRY_STATUSES,
+  MessageModel,
+  OpportunityModel,
+  UserModel,
+} from '../models';
+import {
+  notifyEnquiryAnswered,
+  notifyEnquiryStatus,
+  notifyNewEnquiry,
+} from '../services/notification.service';
 import { AppError } from '../utils/AppError';
 import { sendSuccess } from '../utils/apiResponse';
 
@@ -23,6 +35,10 @@ export const respondConnectionSchema = z.object({
   grantConfidentialAccess: z.boolean().optional().default(false),
 });
 
+export const updateEnquiryStatusSchema = z.object({
+  status: z.enum(ENQUIRY_STATUSES),
+});
+
 export const sendMessageSchema = z.object({
   body: z.string().trim().min(1).max(4000),
 });
@@ -37,11 +53,19 @@ export async function handleCreateConnection(req: Request, res: Response): Promi
     throw new AppError(400, 'CANNOT_CONNECT_SELF', 'You cannot send a connection request to yourself.');
   }
 
+  let listingTitle: string | null = null;
   if (body.opportunityId) {
-    const opp = await OpportunityModel.findById(body.opportunityId);
+    const opp = await OpportunityModel.findOne({ _id: body.opportunityId, status: 'published' });
     if (!opp) {
       throw new AppError(404, 'OPPORTUNITY_NOT_FOUND', 'Referenced opportunity not found.');
     }
+    if (opp.ownerUserId.toString() !== body.recipientId) {
+      throw new AppError(400, 'RECIPIENT_MISMATCH', 'The recipient does not own this opportunity.');
+    }
+    listingTitle = opp.title;
+  }
+  if (!(await UserModel.exists({ _id: body.recipientId, accountStatus: 'active' }))) {
+    throw new AppError(404, 'RECIPIENT_NOT_FOUND', 'This member was not found.');
   }
 
   const existing = await ConnectionModel.findOne({
@@ -68,6 +92,7 @@ export async function handleCreateConnection(req: Request, res: Response): Promi
     statedBudget: body.statedBudget || null,
     status: 'pending',
   });
+  notifyNewEnquiry(connection.recipientId, req.authUser.fullName, listingTitle);
 
   sendSuccess(res, { connection }, 201);
 }
@@ -90,7 +115,78 @@ export async function handleListConnections(req: Request, res: Response): Promis
     .sort({ createdAt: -1 })
     .lean();
 
-  sendSuccess(res, { items });
+  sendSuccess(res, {
+    items: items.map((item) => {
+      const hideOwner =
+        direction === 'outgoing' &&
+        item.opportunityId?.confidentialMode &&
+        !item.confidentialAccessGranted;
+      const showEmail = item.status === 'accepted';
+      return {
+        ...item,
+        senderId: showEmail ? item.senderId : withoutEmail(item.senderId),
+        recipientId: hideOwner
+          ? item.recipientId && { _id: item.recipientId._id }
+          : showEmail
+            ? item.recipientId
+            : withoutEmail(item.recipientId),
+        // Requests made before this feature have neither field.
+        enquiryStatus: item.enquiryStatus ?? 'new',
+        enquiryStatusHistory: item.enquiryStatusHistory ?? [],
+      };
+    }),
+  });
+}
+
+function withoutEmail<T extends { email?: string } | null | undefined>(user: T): T {
+  if (!user) return user;
+  const rest = { ...user };
+  delete rest.email;
+  return rest;
+}
+
+export async function handleUpdateEnquiryStatus(req: Request, res: Response): Promise<void> {
+  if (!req.authUser) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication is required.');
+  }
+  const { status } = req.body as z.infer<typeof updateEnquiryStatusSchema>;
+  const conn = await ConnectionModel.findById(req.params.id);
+  if (!conn) {
+    throw new AppError(404, 'NOT_FOUND', 'Connection request not found.');
+  }
+  if (conn.recipientId.toString() !== req.authUser.id) {
+    throw new AppError(403, 'NOT_RECIPIENT', 'Only the listing owner can change the enquiry status.');
+  }
+
+  const updated =
+    conn.enquiryStatus === status
+      ? null
+      : await ConnectionModel.findOneAndUpdate(
+          { _id: conn._id, enquiryStatus: { $ne: status } },
+          {
+            $set: { enquiryStatus: status },
+            $push: { enquiryStatusHistory: { status, changedAt: new Date() } },
+          },
+          { new: true }
+        );
+  if (updated) {
+    notifyEnquiryStatus(conn.senderId, status, await getListingTitle(conn.opportunityId));
+  }
+
+  const current = updated ?? conn;
+  sendSuccess(res, {
+    connection: {
+      _id: current._id,
+      enquiryStatus: current.enquiryStatus,
+      enquiryStatusHistory: current.enquiryStatusHistory,
+    },
+  });
+}
+
+async function getListingTitle(opportunityId: unknown): Promise<string | null> {
+  if (!opportunityId) return null;
+  const listing = await OpportunityModel.findById(opportunityId).select('title');
+  return listing?.title ?? null;
 }
 
 export async function handleRespondConnection(req: Request, res: Response): Promise<void> {
@@ -134,6 +230,11 @@ export async function handleRespondConnection(req: Request, res: Response): Prom
     });
     conversationId = conversation._id.toString();
   }
+  notifyEnquiryAnswered(
+    conn.senderId,
+    decision === 'accept',
+    await getListingTitle(conn.opportunityId)
+  );
 
   sendSuccess(res, { connection: conn, conversationId });
 }
@@ -147,11 +248,42 @@ export async function handleListConversations(req: Request, res: Response): Prom
     participantIds: req.authUser.id,
   })
     .populate('participantIds', 'fullName headline country roles')
-    .populate('opportunityId', 'title slug opportunityType')
+    .populate('opportunityId', 'title slug opportunityType confidentialMode')
+    .populate('connectionId', 'senderId confidentialAccessGranted')
     .sort({ lastMessageAt: -1 })
     .lean();
 
-  sendSuccess(res, { items });
+  const viewerId = req.authUser.id;
+  sendSuccess(res, {
+    items: items.map((item) => ({
+      ...item,
+      connectionId: item.connectionId?._id ?? null,
+      participantIds: isOwnerHidden(item.opportunityId, item.connectionId, viewerId)
+        ? item.participantIds.map((user: { _id: { toString(): string } }) =>
+            user._id.toString() === viewerId ? user : { _id: user._id, fullName: HIDDEN_OWNER_NAME }
+          )
+        : item.participantIds,
+    })),
+  });
+}
+
+const HIDDEN_OWNER_NAME = 'Listing Owner';
+
+/** The owner of a confidential listing stays anonymous until they grant access. */
+function isOwnerHidden(
+  listing: { confidentialMode?: boolean } | null | undefined,
+  connection:
+    | { senderId: { toString(): string }; confidentialAccessGranted?: boolean }
+    | null
+    | undefined,
+  viewerId: string
+): boolean {
+  return Boolean(
+    listing?.confidentialMode &&
+      connection &&
+      connection.senderId.toString() === viewerId &&
+      !connection.confidentialAccessGranted
+  );
 }
 
 export async function handleGetConversationMessages(req: Request, res: Response): Promise<void> {
@@ -176,7 +308,20 @@ export async function handleGetConversationMessages(req: Request, res: Response)
     .sort({ createdAt: 1 })
     .lean();
 
-  sendSuccess(res, { messages });
+  const [listing, connection] = await Promise.all([
+    OpportunityModel.findById(convo.opportunityId).select('confidentialMode'),
+    ConnectionModel.findById(convo.connectionId).select('senderId confidentialAccessGranted'),
+  ]);
+  const viewerId = req.authUser.id;
+  const hideOwner = isOwnerHidden(listing, connection, viewerId);
+
+  sendSuccess(res, {
+    messages: messages.map((message) =>
+      hideOwner && message.senderId && message.senderId._id.toString() !== viewerId
+        ? { ...message, senderId: { _id: message.senderId._id, fullName: HIDDEN_OWNER_NAME } }
+        : message
+    ),
+  });
 }
 
 export async function handleSendMessage(req: Request, res: Response): Promise<void> {

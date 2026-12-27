@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
   AdminActivityLogModel,
+  EventModel,
   InvestmentJurisdictionModel,
   OpportunityModel,
   OrganizationModel,
@@ -18,16 +19,26 @@ export const verificationDecisionSchema = z.object({
 });
 
 export async function handleAdminOverview(_req: Request, res: Response): Promise<void> {
-  const [pendingVerifications, totalOpportunities, totalUsers] = await Promise.all([
+  const [
+    pendingVerifications,
+    totalOpportunities,
+    totalUsers,
+    pendingOpportunities,
+    pendingEvents,
+  ] = await Promise.all([
     VerificationRequestModel.countDocuments({ status: 'pending' }),
     OpportunityModel.countDocuments({ status: 'published' }),
     UserModel.countDocuments(),
+    OpportunityModel.countDocuments({ status: 'pending_review' }),
+    EventModel.countDocuments({ status: 'pending_review' }),
   ]);
 
   sendSuccess(res, {
     pendingVerifications,
     publishedOpportunities: totalOpportunities,
     registeredUsers: totalUsers,
+    pendingOpportunities,
+    pendingEvents,
   });
 }
 

@@ -46,6 +46,7 @@ export interface IOpportunity extends Document {
   };
   highlights: string[];
   status: 'draft' | 'pending_review' | 'published' | 'rejected' | 'paused' | 'archived';
+  moderationReason?: string | null;
   verificationStatus:
     | 'unverified'
     | 'pending'
@@ -62,7 +63,7 @@ export interface IOpportunity extends Document {
     isSponsored: boolean;
   };
   isSampleSeed: boolean;
-  publishedAt?: Date;
+  publishedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -101,8 +102,9 @@ const opportunitySchema = new Schema<IOpportunity>(
     status: {
       type: String,
       enum: ['draft', 'pending_review', 'published', 'rejected', 'paused', 'archived'],
-      default: 'published',
+      default: 'pending_review',
     },
+    moderationReason: { type: String, default: null },
     verificationStatus: {
       type: String,
       enum: ['unverified', 'pending', 'verified', 'rejected', 'resubmission_required', 'revoked'],
@@ -117,7 +119,12 @@ const opportunitySchema = new Schema<IOpportunity>(
       isSponsored: { type: Boolean, default: false },
     },
     isSampleSeed: { type: Boolean, default: false },
-    publishedAt: { type: Date, default: Date.now },
+    publishedAt: {
+      type: Date,
+      default: function (this: IOpportunity) {
+        return this.status === 'published' ? new Date() : null;
+      },
+    },
   },
   { timestamps: true }
 );

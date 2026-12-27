@@ -3,7 +3,7 @@
 import { ArrowRight, KeyRound, Lock, Mail, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
 import { useAuth } from '@/context/AuthContext';
@@ -25,7 +25,23 @@ function getSafeRedirect(raw: string | null): string {
   }
 }
 
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|10\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+)$/;
+
+/**
+ * The demo accounts only exist on a developer's computer, so the buttons show when the site is
+ * opened there or over the same Wi-Fi. NEXT_PUBLIC_SHOW_DEMO_LOGIN=true or false overrides this.
+ */
+function useShowDemoLogin(): boolean {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const setting = process.env.NEXT_PUBLIC_SHOW_DEMO_LOGIN;
+    setShow(setting ? setting === 'true' : LOCAL_HOST.test(window.location.hostname));
+  }, []);
+  return show;
+}
+
 function LoginFormContent() {
+  const showDemoLogin = useShowDemoLogin();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectPath = getSafeRedirect(searchParams.get('redirect'));
@@ -161,35 +177,37 @@ function LoginFormContent() {
         </div>
 
         {/* One-Click Demo Accounts for Investor Pitch & Evaluation */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white/90 p-4 shadow-sm">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-navy-900">
-            <Sparkles className="h-3.5 w-3.5 text-electric-500" aria-hidden="true" />
-            Quick Evaluation Accounts (Interactive Demo)
-          </p>
-          <div className="mt-2.5 grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('investor@demo.franchisedunia.local')}
-              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
-            >
-              Demo Investor
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('brand@demo.franchisedunia.local')}
-              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
-            >
-              Demo Brand
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount('admin@demo.franchisedunia.local')}
-              className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 hover:border-emerald-400"
-            >
-              Demo Admin
-            </button>
+        {showDemoLogin && (
+          <div className="rounded-2xl border border-slate-200/90 bg-white/90 p-4 shadow-sm">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-navy-900">
+              <Sparkles className="h-3.5 w-3.5 text-electric-500" aria-hidden="true" />
+              Quick Evaluation Accounts (Interactive Demo)
+            </p>
+            <div className="mt-2.5 grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('investor@demo.franchisedunia.local')}
+                className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
+              >
+                Demo Investor
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('brand@demo.franchisedunia.local')}
+                className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
+              >
+                Demo Brand
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('admin@demo.franchisedunia.local')}
+                className="rounded-xl border border-slate-200 bg-ice-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 hover:border-emerald-400"
+              >
+                Demo Admin
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </main>
   );

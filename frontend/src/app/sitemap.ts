@@ -2,6 +2,11 @@ import type { MetadataRoute } from 'next';
 import { API_BASE_URL } from '@/lib/api';
 import { SITE_URL } from '@/lib/site';
 
+// This runs on the server, where the relative address used with API_ORIGIN has no meaning.
+const SERVER_API_URL = process.env.API_ORIGIN
+  ? `${process.env.API_ORIGIN.replace(/\/+$/, '')}/api/v1`
+  : API_BASE_URL;
+
 export const revalidate = 3600;
 
 const PUBLIC_PATHS = ['', '/explore', '/events', '/about', '/pricing', '/contact', '/privacy', '/terms'];
@@ -17,7 +22,7 @@ async function fetchListingEntries(): Promise<MetadataRoute.Sitemap> {
   let page = 1;
   let totalPages = 1;
   do {
-    const res = await fetch(`${API_BASE_URL}/opportunities?limit=${PAGE_SIZE}&page=${page}`, {
+    const res = await fetch(`${SERVER_API_URL}/opportunities?limit=${PAGE_SIZE}&page=${page}`, {
       next: { revalidate },
       signal: AbortSignal.timeout(10_000),
     });

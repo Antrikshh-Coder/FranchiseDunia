@@ -44,7 +44,10 @@ async function main(): Promise<void> {
   const usedOrgs = new Set([...opportunities, ...events].map((r) => r.orgSlug));
   const organizations = content.organizations.filter((o) => usedOrgs.has(o.slug));
 
-  await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
+  await mongoose.connect(env.MONGODB_URI, {
+    dbName: env.mongoDbName,
+    serverSelectionTimeoutMS: 8000,
+  });
   console.log(`Database "${mongoose.connection.name}" - ${write ? 'WRITING' : 'preview only, nothing is saved'}`);
 
   const owner = await UserModel.findOne({ email: ownerEmail });

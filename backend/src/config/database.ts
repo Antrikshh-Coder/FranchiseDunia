@@ -47,6 +47,7 @@ export async function connectDatabase(retryDelayMs = FIRST_RETRY_MS): Promise<vo
 
   try {
     await mongoose.connect(env.MONGODB_URI, {
+      dbName: env.mongoDbName,
       serverSelectionTimeoutMS: 4000,
       ...(process.env.VERCEL ? VERCEL_POOL_OPTIONS : {}),
     });

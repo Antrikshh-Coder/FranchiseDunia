@@ -25,7 +25,10 @@ async function main(): Promise<void> {
   if (!env.MONGODB_URI) throw new Error('MONGODB_URI is not set.');
   const { ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME } = input.data;
 
-  await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
+  await mongoose.connect(env.MONGODB_URI, {
+    dbName: env.mongoDbName,
+    serverSelectionTimeoutMS: 8000,
+  });
   if (await UserModel.exists({ email: ADMIN_EMAIL })) {
     throw new Error(`An account with the email ${ADMIN_EMAIL} already exists. Nothing was changed.`);
   }

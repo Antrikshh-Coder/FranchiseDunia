@@ -8,6 +8,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5001),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
   MONGODB_URI: z.string().trim().optional().default(''),
+  /** Picks the database when the connection string names none, as with Atlas set up from Vercel. */
+  MONGODB_DB_NAME: z.string().trim().optional().default(''),
   JWT_SECRET: z.string().trim().optional().default(''),
   JWT_EXPIRES_IN: z.string().default('7d'),
   /** Creates the demo accounts and samples on start. Defaults to true in development only. */
@@ -81,6 +83,8 @@ export const env = {
   ...parsed.data,
   JWT_SECRET: resolvedJwtSecret,
   isProduction,
+  /** Undefined means the database named in MONGODB_URI. */
+  mongoDbName: parsed.data.MONGODB_DB_NAME || undefined,
   autoSeedDemo,
   emailMode,
   logoUploadEnabled: missingCloudinary.length === 0,

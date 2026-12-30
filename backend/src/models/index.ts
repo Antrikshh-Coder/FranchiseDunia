@@ -1,6 +1,7 @@
 export { UserModel, type PersistedRole, type IUser } from './user.model';
 export { OrganizationModel, type IOrganization } from './organization.model';
 export { OpportunityModel, type IOpportunity, type OpportunityType } from './opportunity.model';
+export { EndedSessionModel } from './endedSession.model';
 export { EventModel, type IEvent } from './event.model';
 export { EventRegistrationModel } from './eventRegistration.model';
 export { SavedOpportunityModel } from './savedOpportunity.model';

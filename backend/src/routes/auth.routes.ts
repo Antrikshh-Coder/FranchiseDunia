@@ -36,7 +36,7 @@ router.post(
   validateRequest({ body: loginBodySchema }),
   asyncHandler(handleLogin)
 );
-router.post('/logout', handleLogout);
+router.post('/logout', asyncHandler(handleLogout));
 router.get('/me', requireAuth, asyncHandler(handleGetMe));
 router.patch(
   '/profile',

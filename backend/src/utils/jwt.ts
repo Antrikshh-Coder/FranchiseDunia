@@ -9,6 +9,8 @@ export interface AuthTokenPayload {
   /** Issue time in milliseconds. The standard `iat` is in whole seconds, too coarse for a password reset. */
   issuedAtMs?: number;
   iat?: number;
+  /** Expiry time in seconds. */
+  exp?: number;
 }
 
 export function signAccessToken(payload: Pick<AuthTokenPayload, 'sub' | 'email' | 'roles'>): string {

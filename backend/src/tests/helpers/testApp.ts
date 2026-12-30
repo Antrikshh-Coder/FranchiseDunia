@@ -29,7 +29,13 @@ export interface SentEmail {
 }
 
 export interface TestApp {
-  request(method: string, path: string, body?: unknown, user?: TestUser | null): Promise<ApiReply>;
+  request(
+    method: string,
+    path: string,
+    body?: unknown,
+    user?: TestUser | null,
+    headers?: Record<string, string>
+  ): Promise<ApiReply>;
   createUser(name: string, options?: { roles?: string[]; emailVerified?: boolean }): Promise<TestUser>;
   emails: SentEmail[];
   /** Emails go out in the background, so wait for the expected one. */
@@ -83,12 +89,13 @@ export async function startTestApp(
 
   return {
     emails,
-    async request(method, path, body, user) {
+    async request(method, path, body, user, headers) {
       const res = await fetch(`${baseUrl}${path}`, {
         method,
         headers: {
           'Content-Type': 'application/json',
           ...(user && { Authorization: `Bearer ${user.token}` }),
+          ...headers,
         },
         body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
       });

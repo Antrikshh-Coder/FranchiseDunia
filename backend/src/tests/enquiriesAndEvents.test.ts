@@ -154,6 +154,37 @@ describe('Enquiries', () => {
     assert.deepEqual(replies.map((reply) => reply.status).sort(), [200, 409]);
   });
 
+  it('keeps a conversation private to its two members', async () => {
+    const outsider = await app.createUser('outsider');
+    const conn = (await connect(await publishListing())).body.data.connection._id;
+    const accepted = await app.request('POST', `/connections/${conn}/respond`, { decision: 'accept' }, owner);
+    const convo = accepted.body.data.conversationId;
+    const path = `/conversations/${convo}/messages`;
+    const listed = async (user: TestUser) =>
+      (await app.request('GET', '/conversations', undefined, user)).body.data.items.some(
+        (item: { _id: string }) => item._id === convo
+      );
+
+    for (const user of [outsider, admin]) {
+      const read = await app.request('GET', path, undefined, user);
+      const write = await app.request('POST', path, { body: 'Let me in.' }, user);
+      for (const reply of [read, write]) {
+        assert.equal(reply.status, 403);
+        assert.equal(reply.body.error.code, 'NOT_PARTICIPANT');
+      }
+      assert.equal(await listed(user), false);
+      for (const direction of ['incoming', 'outgoing']) {
+        assert.equal(await listConnections(direction, user, conn), undefined);
+      }
+    }
+    for (const user of [owner, investor]) {
+      const read = await app.request('GET', path, undefined, user);
+      assert.equal(read.status, 200);
+      assert.equal(read.body.data.messages.length, 1, 'nothing was added');
+      assert.equal(await listed(user), true);
+    }
+  });
+
   it('still works when emails cannot be sent', async () => {
     const { setEmailTransportForTests } = await import('../services/email.service');
     setEmailTransportForTests(() => Promise.reject(new Error('email service is down')));

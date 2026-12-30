@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
+import mongoose from 'mongoose';
 import { eventInput, LISTING, startTestApp, type SentEmail, type TestApp, type TestUser } from './helpers/testApp';
 
 let app: TestApp;
@@ -120,6 +121,41 @@ describe('Password reset', () => {
     const saved = await UserModel.findById(user.id).select('+emailVerificationTokenHash').lean();
     assert.equal(token.length, 64);
     assert.ok(!JSON.stringify(saved).includes(token));
+  });
+});
+
+describe('Logout', () => {
+  const withCookie = (method: string, path: string, token: string) =>
+    app.request(method, path, undefined, null, { Cookie: `fd_token=${token}` });
+
+  it('ends that login for good, and leaves other devices signed in', async () => {
+    const user = await register('logout');
+    const signIn = async () => (await login(user.email, 'OldPassword1')).body.data.accessToken as string;
+    const first = await signIn();
+    const second = await signIn();
+    assert.notEqual(first, second);
+    assert.equal((await withCookie('GET', '/auth/me', first)).status, 200);
+
+    assert.equal((await withCookie('POST', '/auth/logout', first)).status, 200);
+    assert.equal((await withCookie('GET', '/auth/me', first)).status, 401, 'a copied cookie');
+    const asBearer = await app.request('GET', '/auth/me', undefined, { ...user, token: first });
+    assert.equal(asBearer.status, 401, 'a copied token');
+    assert.equal((await withCookie('GET', '/auth/me', second)).status, 200, 'the other device');
+    assert.equal((await withCookie('POST', '/auth/logout', first)).status, 200, 'a second logout');
+    assert.equal((await withCookie('GET', '/auth/me', await signIn())).status, 200, 'a new login');
+
+    const ended = mongoose.connection.collection('endedsessions');
+    const saved = await ended.find().toArray();
+    assert.equal(saved.length, 1);
+    assert.ok(!JSON.stringify(saved).includes(first), 'only a hash is stored');
+    assert.ok(saved[0].expiresAt.getTime() > Date.now());
+    const indexes = await ended.indexes();
+    assert.ok(indexes.some((index) => index.key.expiresAt === 1 && index.expireAfterSeconds === 0));
+  });
+
+  it('answers normally without a login or with a wrong one', async () => {
+    assert.equal((await app.request('POST', '/auth/logout')).status, 200);
+    assert.equal((await withCookie('POST', '/auth/logout', 'wrong')).status, 200);
   });
 });
 

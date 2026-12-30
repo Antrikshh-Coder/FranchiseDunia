@@ -1,7 +1,9 @@
 import type { Request, Response } from 'express';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
+import { extractBearerOrCookieToken } from '../middleware/auth';
 import { sendEmail } from '../services/email.service';
+import { endSession } from '../services/session.service';
 import { z } from 'zod';
 import { OrganizationModel, UserModel, type PersistedRole } from '../models';
 import { runInBackground } from '../utils/background';
@@ -221,8 +223,11 @@ export async function handleLogin(req: Request, res: Response): Promise<void> {
   });
 }
 
-export function handleLogout(_req: Request, res: Response): void {
+export async function handleLogout(req: Request, res: Response): Promise<void> {
+  // Cleared first, so this browser is logged out even if the database cannot be reached.
   res.clearCookie('fd_token', { path: '/' });
+  const token = extractBearerOrCookieToken(req);
+  if (token) await endSession(token);
   sendSuccess(res, { loggedOut: true });
 }
 

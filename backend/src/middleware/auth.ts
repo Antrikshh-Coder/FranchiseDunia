@@ -1,11 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
 import { env } from '../config/env';
 import { UserModel, type PersistedRole } from '../models/user.model';
+import { isSessionEnded } from '../services/session.service';
 import { AppError } from '../utils/AppError';
 import { isBlockedDemoAccount } from '../utils/demoAccounts';
 import { getTokenIssuedAtMs, verifyAccessToken, type AuthTokenPayload } from '../utils/jwt';
 
-function extractBearerOrCookieToken(req: Request): string | null {
+export function extractBearerOrCookieToken(req: Request): string | null {
   const authHeader = req.header('authorization');
   if (authHeader && authHeader.startsWith('Bearer ')) {
     return authHeader.slice(7).trim();
@@ -30,11 +31,15 @@ async function loadSession(token: string): Promise<SessionResult> {
     };
   }
 
-  const user = await UserModel.findById(decoded.sub).select(
-    'email fullName roles accountStatus emailVerified passwordChangedAt'
-  );
+  const [user, loggedOut] = await Promise.all([
+    UserModel.findById(decoded.sub).select(
+      'email fullName roles accountStatus emailVerified passwordChangedAt'
+    ),
+    isSessionEnded(token),
+  ]);
   const signedOut =
-    user?.passwordChangedAt && getTokenIssuedAtMs(decoded) < user.passwordChangedAt.getTime();
+    loggedOut ||
+    (user?.passwordChangedAt && getTokenIssuedAtMs(decoded) < user.passwordChangedAt.getTime());
   if (!user || user.accountStatus === 'deleted' || signedOut || isBlockedDemoAccount(user.email)) {
     return {
       ok: false,

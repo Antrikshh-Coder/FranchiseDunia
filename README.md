@@ -57,20 +57,15 @@ FranchiseDunia is a marketplace where investors, franchise brands, business owne
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Brand creates a listing] --> B{Admin review}
-    B -->|Approved| C[Public on Explore]
-    B -->|Changes needed| A
-    C --> D[Investor compares and connects]
-    D --> E{Brand accepts?}
-    E -->|Yes| F[Private chat opens]
-```
+1. **List:** a brand or business owner creates a listing.
+2. **Review:** an admin approves it, rejects it or asks for changes. Approved listings appear on Explore.
+3. **Connect:** an investor compares listings and sends an introduction.
+4. **Talk:** once the owner accepts, a private conversation opens in both dashboards.
 
 ## Built with
 
 ```mermaid
-flowchart LR
+flowchart TB
     U[Browser] --> W["Web app<br/>Next.js, React, Tailwind CSS, Three.js"]
     W -->|"/api/v1"| S["API server<br/>Node.js, Express, Zod"]
     S --> D[("MongoDB<br/>Mongoose")]

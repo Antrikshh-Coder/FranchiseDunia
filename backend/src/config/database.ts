@@ -1,3 +1,4 @@
+import { attachDatabasePool } from '@vercel/functions';
 import mongoose from 'mongoose';
 import { seedDatabaseIfEmpty } from '../seed/seedDatabase';
 import { env } from './env';
@@ -7,6 +8,12 @@ export type DatabaseStatus = 'connected' | 'connecting' | 'disconnected' | 'unco
 
 const FIRST_RETRY_MS = 2_000;
 const MAX_RETRY_MS = 60_000;
+
+/**
+ * Vercel can run several copies of the API, and the free Atlas cluster allows 500 connections in
+ * total. Small pools that close when idle keep well below that.
+ */
+const VERCEL_POOL_OPTIONS = { maxPoolSize: 5, minPoolSize: 0, maxIdleTimeMS: 10_000 };
 
 let lastConnectionError: string | null = null;
 let retryTimer: NodeJS.Timeout | null = null;
@@ -41,7 +48,10 @@ export async function connectDatabase(retryDelayMs = FIRST_RETRY_MS): Promise<vo
   try {
     await mongoose.connect(env.MONGODB_URI, {
       serverSelectionTimeoutMS: 4000,
+      ...(process.env.VERCEL ? VERCEL_POOL_OPTIONS : {}),
     });
+    // Lets Vercel close idle connections before it pauses this copy of the API.
+    if (process.env.VERCEL) attachDatabasePool(mongoose.connection.getClient());
     lastConnectionError = null;
     logger.info({ dbName: mongoose.connection.name }, 'Connected to MongoDB');
     if (env.autoSeedDemo && env.NODE_ENV !== 'test') {

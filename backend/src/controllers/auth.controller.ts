@@ -4,6 +4,7 @@ import { logger } from '../config/logger';
 import { sendEmail } from '../services/email.service';
 import { z } from 'zod';
 import { OrganizationModel, UserModel, type PersistedRole } from '../models';
+import { runInBackground } from '../utils/background';
 import { AppError } from '../utils/AppError';
 import { sendSuccess } from '../utils/apiResponse';
 import { isBlockedDemoAccount } from '../utils/demoAccounts';
@@ -341,12 +342,14 @@ export function handleForgotPassword(req: Request, res: Response): void {
   const { email } = req.body as z.infer<typeof forgotPasswordSchema>;
 
   // The reply does not wait, so neither its text nor its timing shows whether the account exists.
-  void startPasswordReset(email.toLowerCase()).catch((err: unknown) => {
-    logger.error(
-      { reason: err instanceof Error ? err.message : 'unknown' },
-      'Could not start a password reset'
-    );
-  });
+  runInBackground(
+    startPasswordReset(email.toLowerCase()).catch((err: unknown) => {
+      logger.error(
+        { reason: err instanceof Error ? err.message : 'unknown' },
+        'Could not start a password reset'
+      );
+    })
+  );
   sendSuccess(res, { sent: true });
 }
 

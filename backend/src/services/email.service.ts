@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
+import { runInBackground } from '../utils/background';
 
 export interface EmailMessage {
   to: string;
@@ -75,12 +76,14 @@ export function setEmailTransportForTests(replacement: EmailTransport): void {
  */
 export function sendEmail(message: EmailMessage): void {
   if (env.emailMode === 'off') return;
-  void Promise.resolve()
-    .then(() => transport(message))
-    .catch((err: unknown) => {
-      logger.error(
-        { subject: message.subject, reason: err instanceof Error ? err.message : 'unknown' },
-        'Email could not be sent'
-      );
-    });
+  runInBackground(
+    Promise.resolve()
+      .then(() => transport(message))
+      .catch((err: unknown) => {
+        logger.error(
+          { subject: message.subject, reason: err instanceof Error ? err.message : 'unknown' },
+          'Email could not be sent'
+        );
+      })
+  );
 }

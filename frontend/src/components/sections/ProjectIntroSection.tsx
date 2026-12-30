@@ -18,6 +18,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { HeroSearchBar } from '@/components/hero/HeroSearchBar';
+import { API_BASE_URL } from '@/lib/api';
 import { ScrollRevealGroup } from '@/components/ui/ScrollReveal';
 
 type AudienceTab = 'investors' | 'brands' | 'organisers';
@@ -72,10 +73,9 @@ export function ProjectIntroSection() {
   const [directoryLive, setDirectoryLive] = useState<'checking' | 'live' | 'preview'>('checking');
 
   useEffect(() => {
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5001/api/v1';
     const controller = new AbortController();
 
-    fetch(`${baseUrl}/health`, { signal: controller.signal })
+    fetch(`${API_BASE_URL}/health`, { signal: controller.signal })
       .then((res) => res.json())
       .then((json: { success?: boolean; data?: { database?: { status?: string } } }) => {
         if (json?.success && json.data?.database?.status === 'connected') {

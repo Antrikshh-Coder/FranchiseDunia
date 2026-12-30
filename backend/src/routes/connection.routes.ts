@@ -7,10 +7,13 @@ import {
   handleListConversations,
   handleRespondConnection,
   handleSendMessage,
+  handleUpdateEnquiryStatus,
   respondConnectionSchema,
   sendMessageSchema,
+  updateEnquiryStatusSchema,
 } from '../controllers/connection.controller';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireVerifiedEmail } from '../middleware/auth';
+import { connectionLimiter } from '../middleware/rateLimit';
 import { validateRequest } from '../middleware/validate';
 import { asyncHandler } from '../utils/asyncHandler';
 
@@ -19,6 +22,8 @@ const router = Router();
 router.post(
   '/connections',
   requireAuth,
+  requireVerifiedEmail,
+  connectionLimiter,
   validateRequest({ body: createConnectionSchema }),
   asyncHandler(handleCreateConnection)
 );
@@ -28,6 +33,13 @@ router.post(
   requireAuth,
   validateRequest({ body: respondConnectionSchema }),
   asyncHandler(handleRespondConnection)
+);
+
+router.patch(
+  '/connections/:id/status',
+  requireAuth,
+  validateRequest({ body: updateEnquiryStatusSchema }),
+  asyncHandler(handleUpdateEnquiryStatus)
 );
 
 router.get('/conversations', requireAuth, asyncHandler(handleListConversations));

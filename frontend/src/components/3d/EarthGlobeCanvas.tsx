@@ -1,6 +1,7 @@
 'use client';
 
 import { Globe } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -15,9 +16,27 @@ import {
 export interface EarthGlobeCanvasProps {
   reducedMotion: boolean;
   onWebglError: () => void;
+  /** Phones: lighter geometry, a smaller texture and 30 frames per second while idle. */
+  lite?: boolean;
+  /** Called once the globe is drawn with its map, so a placeholder can be removed. */
+  onReady?: () => void;
 }
 
 const GLOBE_RADIUS = 1.98;
+
+const EARTH_TEXTURE = '/textures/earth-equirectangular.jpg';
+// The same picture resized by Next.js, about a quarter of the download.
+const EARTH_TEXTURE_LITE = `/_next/image?url=${encodeURIComponent(EARTH_TEXTURE)}&w=1080&q=75`;
+
+const CAMERA_DISTANCE = 7.2;
+/** Below this width-to-height ratio the camera steps back so the rings are not cut off. */
+const MIN_ASPECT = 1.08;
+const LITE_FRAME_MS = 30;
+
+/** Finger movement that still counts as a tap, and how close to a hub a tap must land. */
+const TAP_SLOP_PX = 10;
+const TAP_RADIUS_PX = 28;
+const TOUCH_RADIANS_PER_PX = 0.009;
 
 const CONNECTION_PAIRS: Array<[number, number]> = [
   [0, 2], // New York <-> London
@@ -32,10 +51,18 @@ const CONNECTION_PAIRS: Array<[number, number]> = [
   [1, 3], // Toronto <-> Frankfurt
 ];
 
-export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthGlobeCanvasProps) {
+export default function EarthGlobeCanvas({
+  reducedMotion,
+  onWebglError,
+  lite = false,
+  onReady,
+}: EarthGlobeCanvasProps) {
   const router = useRouter();
   const hostRef = useRef<HTMLDivElement>(null);
   const [hoveredHub, setHoveredHub] = useState<HubCoordinate | null>(null);
+  const [tappedHub, setTappedHub] = useState<HubCoordinate | null>(null);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
   useEffect(() => {
     const container = hostRef.current;
@@ -72,6 +99,8 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     canvas.style.display = 'block';
+    // Up and down swipes scroll the page; sideways swipes turn the globe.
+    canvas.style.touchAction = 'pan-y';
     container.innerHTML = '';
     container.appendChild(canvas);
 
@@ -83,7 +112,12 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(44, initialWidth / initialHeight, 0.1, 100);
-    camera.position.set(0, -0.04, 7.2);
+    const fitCamera = (width: number, height: number) => {
+      camera.aspect = width / height;
+      camera.position.set(0, -0.04, CAMERA_DISTANCE * Math.max(1, MIN_ASPECT / camera.aspect));
+      camera.updateProjectionMatrix();
+    };
+    fitCamera(initialWidth, initialHeight);
 
     // Rich studio & holographic rim lighting matching reference cobalt/gold contrast
     const ambientLight = new THREE.AmbientLight('#D6EBFF', 1.75);
@@ -106,8 +140,9 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
     scene.add(rootStage);
 
     // Reusable procedural & loaded textures
-    const proceduralTextures = createProceduralEarthTextures();
-    const cloudTexture = createProceduralCloudTexture();
+    // Drawing these takes a while on a phone, so lite mode only does it if the map fails to load.
+    let proceduralTextures = lite ? null : createProceduralEarthTextures();
+    const cloudTexture = lite ? null : createProceduralCloudTexture();
     const disposableGeometries: THREE.BufferGeometry[] = [];
     const disposableMaterials: THREE.Material[] = [];
     let loadedEarthMap: THREE.Texture | null = null;
@@ -117,10 +152,10 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
     globeGroup.rotation.set(0.16, -0.35, -0.04);
     rootStage.add(globeGroup);
 
-    const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 64, 64);
+    const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, lite ? 48 : 64, lite ? 48 : 64);
     const earthMat = new THREE.MeshStandardMaterial({
-      map: proceduralTextures.diffuseMap,
-      emissiveMap: proceduralTextures.emissiveMap,
+      map: proceduralTextures?.diffuseMap ?? null,
+      emissiveMap: proceduralTextures?.emissiveMap ?? null,
       emissive: new THREE.Color('#75B8FF'),
       emissiveIntensity: 1.08,
       roughness: 0.32,
@@ -131,10 +166,19 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
     disposableGeometries.push(earthGeo);
     disposableMaterials.push(earthMat);
 
+    let disposed = false;
+    const showGlobe = () => {
+      renderer.render(scene, camera);
+      onReadyRef.current?.();
+    };
     const textureLoader = new THREE.TextureLoader();
     textureLoader.load(
-      '/textures/earth-equirectangular.jpg',
+      lite ? EARTH_TEXTURE_LITE : EARTH_TEXTURE,
       (tex) => {
+        if (disposed) {
+          tex.dispose();
+          return;
+        }
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         tex.needsUpdate = true;
@@ -144,10 +188,17 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
         earthMat.emissive = new THREE.Color('#9ED2FF');
         earthMat.emissiveIntensity = 1.05;
         earthMat.needsUpdate = true;
+        showGlobe();
       },
       undefined,
       () => {
-        // Keep high-contrast procedural fallback texture cleanly
+        // Use the drawn map instead
+        if (disposed) return;
+        proceduralTextures ??= createProceduralEarthTextures();
+        earthMat.map = proceduralTextures.diffuseMap;
+        earthMat.emissiveMap = proceduralTextures.emissiveMap;
+        earthMat.needsUpdate = true;
+        showGlobe();
       }
     );
 
@@ -160,7 +211,7 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
       depthWrite: false,
     });
     const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
-    globeGroup.add(cloudMesh);
+    if (!lite) globeGroup.add(cloudMesh);
     disposableGeometries.push(cloudGeo);
     disposableMaterials.push(cloudMat);
 
@@ -173,7 +224,7 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
       opacity: 0.11,
     });
     const gridMesh = new THREE.Mesh(gridGeo, gridMat);
-    globeGroup.add(gridMesh);
+    if (!lite) globeGroup.add(gridMesh);
     disposableGeometries.push(gridGeo);
     disposableMaterials.push(gridMat);
 
@@ -442,7 +493,7 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
     // Interactive Drag, Pointer Parallax & Hub Raycasting
     const pointerNdc = new THREE.Vector2(0, 0);
     const pointerParallax = { x: 0, y: 0 };
-    const dragState = { isDragging: false, lastX: 0, lastY: 0, vx: 0, vy: 0, movedDist: 0 };
+    const dragState = { isDragging: false, lastX: 0, lastY: 0, vx: 0, vy: 0, movedDist: 0, touching: false, movedAt: 0 };
     const raycaster = new THREE.Raycaster();
     let activeHoverIdx: number | null = null;
 
@@ -468,14 +519,52 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
       }
     };
 
+    // Fingers cover the small pins, so take the nearest hub on the visible side of the globe.
+    const findTappedHub = (clientX: number, clientY: number): number | null => {
+      const rect = canvas.getBoundingClientRect();
+      const center = globeGroup.getWorldPosition(new THREE.Vector3());
+      let nearest: number | null = null;
+      let nearestDistance = TAP_RADIUS_PX;
+      hubTargets.forEach(({ mesh }, idx) => {
+        const world = mesh.getWorldPosition(new THREE.Vector3());
+        const outward = world.clone().sub(center);
+        if (outward.dot(camera.position.clone().sub(world)) <= 0) return;
+        const point = world.project(camera);
+        const x = rect.left + ((point.x + 1) / 2) * rect.width;
+        const y = rect.top + ((1 - point.y) / 2) * rect.height;
+        const distance = Math.hypot(x - clientX, y - clientY);
+        if (distance < nearestDistance) {
+          nearest = idx;
+          nearestDistance = distance;
+        }
+      });
+      return nearest;
+    };
+
     const onPointerDown = (e: PointerEvent) => {
+      if (!e.isPrimary) return;
+      dragState.vx = 0;
+      dragState.vy = 0;
       dragState.isDragging = true;
+      dragState.touching = e.pointerType === 'touch';
       dragState.lastX = e.clientX;
       dragState.lastY = e.clientY;
       dragState.movedDist = 0;
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        if (!dragState.isDragging || !e.isPrimary) return;
+        const dx = e.clientX - dragState.lastX;
+        dragState.movedDist += Math.hypot(dx, e.clientY - dragState.lastY);
+        dragState.lastX = e.clientX;
+        dragState.lastY = e.clientY;
+        // Turn at once so the globe stays under the finger. The speed is kept for letting go.
+        globeGroup.rotation.y += dx * TOUCH_RADIANS_PER_PX;
+        dragState.vx = dx * TOUCH_RADIANS_PER_PX;
+        dragState.movedAt = e.timeStamp;
+        return;
+      }
       updateHubHover(e.clientX, e.clientY);
       if (dragState.isDragging) {
         const dx = e.clientX - dragState.lastX;
@@ -488,7 +577,18 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
       }
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        if (dragState.isDragging && e.isPrimary && dragState.movedDist < TAP_SLOP_PX) {
+          const idx = findTappedHub(e.clientX, e.clientY);
+          setTappedHub(idx === null ? null : GLOBAL_HUBS[idx]);
+        }
+        // A finger that stopped before lifting should not send the globe spinning.
+        if (e.timeStamp - dragState.movedAt > 80) dragState.vx = 0;
+        dragState.isDragging = false;
+        dragState.touching = false;
+        return;
+      }
       if (dragState.movedDist < 6 && activeHoverIdx !== null) {
         const chosen = GLOBAL_HUBS[activeHoverIdx];
         router.push(`/explore?country=${encodeURIComponent(chosen.country)}`);
@@ -496,7 +596,16 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
       dragState.isDragging = false;
     };
 
-    const onPointerLeave = () => {
+    // The browser takes over the finger when the page starts to scroll.
+    const onPointerCancel = () => {
+      dragState.isDragging = false;
+      dragState.touching = false;
+      dragState.vx = 0;
+      dragState.vy = 0;
+    };
+
+    const onPointerLeave = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       dragState.isDragging = false;
       pointerParallax.x = 0;
       pointerParallax.y = 0;
@@ -507,6 +616,7 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerCancel);
     canvas.addEventListener('pointerleave', onPointerLeave);
 
     // Resize & Visibility Observer
@@ -527,9 +637,9 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
         ? new ResizeObserver((entries) => {
             const rect = entries[0]?.contentRect;
             if (!rect || rect.width < 10 || rect.height < 10) return;
-            camera.aspect = rect.width / rect.height;
-            camera.updateProjectionMatrix();
+            fitCamera(rect.width, rect.height);
             renderer.setSize(rect.width, rect.height);
+            renderer.render(scene, camera);
           })
         : null;
     resizeObserver?.observe(container);
@@ -545,12 +655,13 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
         lastTime = now;
         return;
       }
+      if (lite && !dragState.isDragging && now - lastTime < LITE_FRAME_MS) return;
 
       const delta = Math.min(0.05, (now - lastTime) / 1000);
       const elapsed = (now - startTime) / 1000;
       lastTime = now;
 
-      if (dragState.vx !== 0 || dragState.vy !== 0) {
+      if (!dragState.touching && (dragState.vx !== 0 || dragState.vy !== 0)) {
         globeGroup.rotation.y += dragState.vx;
         globeGroup.rotation.x = THREE.MathUtils.clamp(globeGroup.rotation.x + dragState.vy, -0.65, 0.65);
         dragState.vx *= 0.86;
@@ -596,33 +707,50 @@ export default function EarthGlobeCanvas({ reducedMotion, onWebglError }: EarthG
     rafId = requestAnimationFrame(animate);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
       visObserver?.disconnect();
       resizeObserver?.disconnect();
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerCancel);
       canvas.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
 
       disposableGeometries.forEach((g) => g.dispose());
       disposableMaterials.forEach((m) => m.dispose());
-      proceduralTextures.diffuseMap.dispose();
-      proceduralTextures.emissiveMap.dispose();
-      cloudTexture.dispose();
+      proceduralTextures?.diffuseMap.dispose();
+      proceduralTextures?.emissiveMap.dispose();
+      cloudTexture?.dispose();
       pedestalGlowTex.dispose();
       if (loadedEarthMap) loadedEarthMap.dispose();
       renderer.dispose();
     };
-  }, [reducedMotion, onWebglError, router]);
+  }, [reducedMotion, onWebglError, router, lite]);
 
   return (
-    <div
-      ref={hostRef}
-      title="Drag to rotate the 3D Earth or click any global hub"
-      className={`relative h-full w-full ${hoveredHub ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
-    >
-      {hoveredHub && (
+    <div className="relative h-full w-full">
+      <div
+        ref={hostRef}
+        title="Drag to rotate the 3D Earth or click any global hub"
+        className={`h-full w-full ${hoveredHub ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
+      />
+      {tappedHub && (
+        <div className="absolute bottom-3 left-1/2 z-30 w-max max-w-full -translate-x-1/2">
+          <Link
+            href={`/explore?country=${encodeURIComponent(tappedHub.country)}`}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-cyan-300/60 bg-[#0A1E46]/95 px-4 py-2 text-xs font-semibold text-white shadow-lg"
+          >
+            <Globe className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
+            <span>
+              {tappedHub.name}, {tappedHub.country}
+            </span>
+            <span className="text-cyan-300">Explore →</span>
+          </Link>
+        </div>
+      )}
+      {hoveredHub && !tappedHub && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2">
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/60 bg-[#0A1E46]/90 px-4 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md">
             <Globe className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />

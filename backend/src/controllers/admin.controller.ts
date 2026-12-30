@@ -2,7 +2,9 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
   AdminActivityLogModel,
+  EventModel,
   InvestmentJurisdictionModel,
+  ListingReportModel,
   OpportunityModel,
   OrganizationModel,
   UserModel,
@@ -18,16 +20,29 @@ export const verificationDecisionSchema = z.object({
 });
 
 export async function handleAdminOverview(_req: Request, res: Response): Promise<void> {
-  const [pendingVerifications, totalOpportunities, totalUsers] = await Promise.all([
+  const [
+    pendingVerifications,
+    totalOpportunities,
+    totalUsers,
+    pendingOpportunities,
+    pendingEvents,
+    openReports,
+  ] = await Promise.all([
     VerificationRequestModel.countDocuments({ status: 'pending' }),
     OpportunityModel.countDocuments({ status: 'published' }),
     UserModel.countDocuments(),
+    OpportunityModel.countDocuments({ status: 'pending_review' }),
+    EventModel.countDocuments({ status: 'pending_review' }),
+    ListingReportModel.countDocuments({ status: 'open' }),
   ]);
 
   sendSuccess(res, {
     pendingVerifications,
     publishedOpportunities: totalOpportunities,
     registeredUsers: totalUsers,
+    pendingOpportunities,
+    pendingEvents,
+    openReports,
   });
 }
 
@@ -73,12 +88,14 @@ export async function handleAdminVerificationDecision(req: Request, res: Respons
       { _id: record.targetId },
       { $set: { verificationStatus: decision } }
     );
-    if (decision === 'verified' || decision === 'revoked') {
-      await OpportunityModel.updateMany(
-        { organizationId: record.targetId },
-        { $set: { verificationStatus: decision } }
-      );
-    }
+    const isBadgeDecision = decision === 'verified' || decision === 'revoked';
+    // Listings carry the badge of their organisation, so they must lose it together.
+    await OpportunityModel.updateMany(
+      isBadgeDecision
+        ? { organizationId: record.targetId }
+        : { organizationId: record.targetId, verificationStatus: 'verified' },
+      { $set: { verificationStatus: isBadgeDecision ? decision : 'unverified' } }
+    );
   } else {
     await OpportunityModel.updateOne(
       { _id: record.targetId },

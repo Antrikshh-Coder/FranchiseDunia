@@ -27,6 +27,7 @@ export interface AuthOrganization {
   slug: string;
   entityType: string;
   verificationStatus: string;
+  logoUrl?: string | null;
 }
 
 interface AuthContextValue {

@@ -58,7 +58,7 @@ export default function AboutPage() {
                 <h2 className="font-display text-sm font-bold uppercase tracking-wider text-rose-700">
                   The Problem
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-slate-700">
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">
                   Global business discovery is fragmented across disconnected franchise directories,
                   informal brokerage classifieds, generic social feeds, and standalone expo portals.
                 </p>
@@ -67,7 +67,7 @@ export default function AboutPage() {
                 <h2 className="font-display text-sm font-bold uppercase tracking-wider text-royal-600">
                   Our Vision
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-slate-700">
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">
                   Create one trusted international destination where business owners, brands, buyers,
                   partners, and investors can evaluate opportunities transparently and connect with confidence.
                 </p>
@@ -76,7 +76,7 @@ export default function AboutPage() {
                 <h2 className="font-display text-sm font-bold uppercase tracking-wider text-emerald-800">
                   Our Mission
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-slate-700">
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">
                   Make cross-border business expansion clearer, more structured, and accountable—from
                   initial opportunity comparison through confidential diligence introductions.
                 </p>

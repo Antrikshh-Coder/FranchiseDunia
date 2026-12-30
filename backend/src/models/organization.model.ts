@@ -10,6 +10,7 @@ export interface IOrganization extends Document {
   headquartersCountry: string;
   headquartersCity?: string;
   websiteUrl?: string;
+  logoUrl?: string | null;
   foundedYear?: number;
   verificationStatus:
     | 'unverified'
@@ -38,6 +39,7 @@ const organizationSchema = new Schema<IOrganization>(
     headquartersCountry: { type: String, required: true, trim: true },
     headquartersCity: { type: String, trim: true },
     websiteUrl: { type: String, trim: true },
+    logoUrl: { type: String, default: null },
     foundedYear: { type: Number },
     verificationStatus: {
       type: String,

@@ -53,7 +53,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
   {
     id: 'demo-opp-1',
     slug: 'demo-specialty-coffee-franchise-concept',
-    title: 'Specialty Coffee & Roastery Concept (Sample)',
+    title: 'Specialty Coffee & Roastery Concept',
     category: 'franchise',
     categoryLabel: 'Franchise Opportunity',
     country: 'United Kingdom',
@@ -73,7 +73,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
   {
     id: 'demo-opp-2',
     slug: 'demo-b2b-logistics-software-business-sale',
-    title: 'Profitable B2B Fleet SaaS Platform (Sample)',
+    title: 'Profitable B2B Fleet SaaS Platform',
     category: 'business_for_sale',
     categoryLabel: 'Business for Sale',
     country: 'United States',
@@ -81,7 +81,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
     currency: 'USD',
     financialMinMinor: 42000000,
     financialMaxMinor: 42000000,
-    financialLabel: '$420,000 Asking (Sample)',
+    financialLabel: '$420,000 Asking',
     shortDescription:
       'Sample confidential teaser for an established SaaS logistics business with recurring commercial contracts.',
     fullDescription:
@@ -93,7 +93,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
   {
     id: 'demo-opp-3',
     slug: 'demo-clean-packaging-joint-venture',
-    title: 'Sustainable Packaging Manufacturing JV (Sample)',
+    title: 'Sustainable Packaging Manufacturing JV',
     category: 'joint_venture',
     categoryLabel: 'Joint Venture',
     country: 'India',
@@ -101,7 +101,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
     currency: 'INR',
     financialMinMinor: 150000000,
     financialMaxMinor: 300000000,
-    financialLabel: '₹15L – ₹30L Partner Contribution (Sample)',
+    financialLabel: '₹15L – ₹30L Partner Contribution',
     shortDescription:
       'Sample co-investment and distribution joint venture seeking regional manufacturing and retail distribution allies.',
     fullDescription:
@@ -113,7 +113,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
   {
     id: 'demo-opp-4',
     slug: 'demo-medtech-distribution-partnership',
-    title: 'Diagnostic Wellness Distribution Alliance (Sample)',
+    title: 'Diagnostic Wellness Distribution Alliance',
     category: 'strategic_partnership',
     categoryLabel: 'Strategic Partnership',
     country: 'United Arab Emirates',
@@ -133,7 +133,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
   {
     id: 'demo-opp-5',
     slug: 'demo-smart-cold-chain-investment-preview',
-    title: 'Modular Cold-Chain Infrastructure Preview (Sample)',
+    title: 'Modular Cold-Chain Infrastructure Preview',
     category: 'investment',
     categoryLabel: 'Investment Opportunity',
     country: 'Singapore',
@@ -141,7 +141,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
     currency: 'USD',
     financialMinMinor: 10000000,
     financialMaxMinor: 50000000,
-    financialLabel: '$100,000 Min Ticket (Sample)',
+    financialLabel: '$100,000 Min Ticket',
     shortDescription:
       'Sample informational capital preview. Live investment publishing remains disabled by default pending jurisdiction legal approval.',
     fullDescription:
@@ -153,7 +153,7 @@ export const DEMO_OPPORTUNITIES: DemoOpportunity[] = [
   {
     id: 'demo-opp-6',
     slug: 'demo-edtech-learning-studio-franchise',
-    title: 'STEM Robotics Learning Studio Franchise (Sample)',
+    title: 'STEM Robotics Learning Studio Franchise',
     category: 'franchise',
     categoryLabel: 'Franchise Opportunity',
     country: 'Canada',
@@ -176,7 +176,7 @@ export const DEMO_EVENTS: DemoEvent[] = [
   {
     id: 'demo-evt-1',
     slug: 'demo-global-franchise-expansion-summit',
-    title: 'Global Franchise Expansion Summit (Sample Event)',
+    title: 'Global Franchise Expansion Summit',
     category: 'Franchise Expo',
     format: 'Hybrid',
     dateLabel: 'March 18, 2027 • 10:00 AM GMT',
@@ -190,7 +190,7 @@ export const DEMO_EVENTS: DemoEvent[] = [
   {
     id: 'demo-evt-2',
     slug: 'demo-cross-border-jv-deal-forum',
-    title: 'Cross-Border Joint Venture & Partner Forum (Sample Event)',
+    title: 'Cross-Border Joint Venture & Partner Forum',
     category: 'Strategic Networking',
     format: 'Virtual',
     dateLabel: 'April 9, 2027 • 2:00 PM UTC',
@@ -204,7 +204,7 @@ export const DEMO_EVENTS: DemoEvent[] = [
   {
     id: 'demo-evt-3',
     slug: 'demo-apac-business-acquisition-expo',
-    title: 'APAC Business Acquisition & Growth Expo (Sample Event)',
+    title: 'APAC Business Acquisition & Growth Expo',
     category: 'Business Expo',
     format: 'In-Person',
     dateLabel: 'May 14, 2027 • 9:30 AM SGT',

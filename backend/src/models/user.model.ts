@@ -18,6 +18,14 @@ export interface IUser extends Document {
   bio?: string;
   roles: PersistedRole[];
   emailVerified: boolean;
+  emailVerificationTokenHash?: string;
+  emailVerificationExpiresAt?: Date;
+  emailVerificationSentAt?: Date;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
+  passwordResetSentAt?: Date;
+  /** Sessions that started before this moment are no longer accepted. */
+  passwordChangedAt?: Date;
   acceptedTermsAt: Date;
   acceptedTermsVersion: string;
   acceptedPrivacyVersion: string;
@@ -50,7 +58,14 @@ const userSchema = new Schema<IUser>(
       default: ['registered_user'],
       required: true,
     },
-    emailVerified: { type: Boolean, default: true },
+    emailVerified: { type: Boolean, default: false },
+    emailVerificationTokenHash: { type: String, select: false },
+    emailVerificationExpiresAt: { type: Date, select: false },
+    emailVerificationSentAt: { type: Date, select: false },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
+    passwordResetSentAt: { type: Date, select: false },
+    passwordChangedAt: { type: Date },
     acceptedTermsAt: { type: Date, required: true },
     acceptedTermsVersion: { type: String, required: true },
     acceptedPrivacyVersion: { type: String, required: true },
@@ -66,5 +81,7 @@ const userSchema = new Schema<IUser>(
 );
 
 userSchema.index({ roles: 1, accountStatus: 1 });
+userSchema.index({ emailVerificationTokenHash: 1 }, { sparse: true });
+userSchema.index({ passwordResetTokenHash: 1 }, { sparse: true });
 
 export const UserModel = mongoose.models.User || mongoose.model<IUser>('User', userSchema);

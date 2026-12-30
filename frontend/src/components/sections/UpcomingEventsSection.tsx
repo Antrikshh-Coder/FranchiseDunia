@@ -3,9 +3,11 @@
 import { ArrowRight, Calendar, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { DemoBadge } from '@/components/ui/DemoBadge';
 import { ScrollRevealGroup } from '@/components/ui/ScrollReveal';
 import { DEMO_EVENTS } from '@/data/demoMarketplace';
 import { apiFetch } from '@/lib/api';
+import { displayTitle, isDemoRecord } from '@/lib/listings';
 
 interface LiveEventItem {
   _id: string;
@@ -19,6 +21,7 @@ interface LiveEventItem {
   summary?: string;
   description: string;
   ticketingType: string;
+  isSampleSeed?: boolean;
 }
 
 export function UpcomingEventsSection() {
@@ -45,7 +48,8 @@ export function UpcomingEventsSection() {
       ? liveEvents.map((evt) => ({
           id: evt._id,
           slug: evt.slug,
-          title: evt.title,
+          title: displayTitle(evt.title),
+          isDemo: isDemoRecord(evt),
           category: evt.category || 'Business Summit',
           format: evt.format.replace(/_/g, ' '),
           dateLabel: new Date(evt.startAt).toLocaleDateString('en-US', {
@@ -62,6 +66,7 @@ export function UpcomingEventsSection() {
           id: evt.id,
           slug: evt.slug,
           title: evt.title,
+          isDemo: true,
           category: evt.category,
           format: evt.format,
           dateLabel: evt.dateLabel,
@@ -106,8 +111,11 @@ export function UpcomingEventsSection() {
                 <span className="rounded-full bg-ice-100 px-3 py-1 text-xs font-semibold text-royal-600 transition-colors group-hover:bg-royal-600 group-hover:text-white">
                   {evt.category}
                 </span>
-                <span className="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-medium capitalize text-slate-600">
-                  {evt.format}
+                <span className="flex items-center gap-1.5">
+                  {evt.isDemo && <DemoBadge />}
+                  <span className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-medium capitalize text-slate-600">
+                    {evt.format}
+                  </span>
                 </span>
               </div>
 
@@ -136,7 +144,7 @@ export function UpcomingEventsSection() {
                 <span className="text-xs font-medium text-slate-500">{evt.ticketingLabel}</span>
                 <Link
                   href={`/events?event=${encodeURIComponent(evt.slug)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition-all group-hover:bg-royal-600 group-hover:text-white"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 transition-all group-hover:bg-royal-600 group-hover:text-white"
                 >
                   RSVP / View
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

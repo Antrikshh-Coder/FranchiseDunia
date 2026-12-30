@@ -1,0 +1,960 @@
+{
+  "organizations": [
+    {
+      "slug": "dosa-taluka-foods",
+      "name": "Dosa Taluka Foods",
+      "entityType": "franchise_brand",
+      "tagline": "Regional dosas, served in under eight minutes",
+      "description": "South Indian quick-service brand built around a short menu of regional dosas, a central batter kitchen and compact high-street outlets.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Hyderabad",
+      "foundedYear": 2018,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "dealvriksh-advisors",
+      "name": "Dealvriksh Business Advisors",
+      "entityType": "company",
+      "tagline": "Business sales and succession for owner-run companies",
+      "description": "Sell-side advisory firm that helps owners of small and mid-sized businesses prepare for sale, screen buyers and manage confidential introductions.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Mumbai",
+      "foundedYear": 2014,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "patravali-fibreware",
+      "name": "Patravali Fibreware",
+      "entityType": "company",
+      "tagline": "Compostable tableware from sugarcane residue",
+      "description": "Manufacturer of moulded bagasse plates, bowls and takeaway containers for caterers, cloud kitchens and institutional buyers.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Kolhapur",
+      "foundedYear": 2017,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "ojasvriksha-naturals",
+      "name": "Ojasvriksha Naturals",
+      "entityType": "company",
+      "tagline": "Everyday Ayurvedic personal care",
+      "description": "Kerala-based maker of hair oils, soaps and balms prepared in small batches at its own licensed facility.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Kochi",
+      "foundedYear": 2016,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "tinkerleaf-learning",
+      "name": "Tinkerleaf Learning Studios",
+      "entityType": "franchise_brand",
+      "tagline": "Hands-on robotics and coding for ages 6 to 15",
+      "description": "After-school learning brand running small-batch robotics, electronics and coding programmes in neighbourhood studios and partner schools.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Bengaluru",
+      "foundedYear": 2019,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "nirvaaha-diagnostics",
+      "name": "Nirvaaha Diagnostics",
+      "entityType": "franchise_brand",
+      "tagline": "Dependable lab reports, closer to home",
+      "description": "Pathology network with a central processing laboratory in Lucknow and collection centres across Uttar Pradesh.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Lucknow",
+      "foundedYear": 2015,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "suds-haveli",
+      "name": "Suds Haveli Laundry Co.",
+      "entityType": "franchise_brand",
+      "tagline": "Laundry and dry cleaning, picked up and dropped home",
+      "description": "Neighbourhood laundry brand combining a walk-in store with app-based pickup for homes, hostels and boutique hotels.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Jaipur",
+      "foundedYear": 2020,
+      "verificationStatus": "unverified",
+      "status": "active"
+    },
+    {
+      "slug": "volthaat-mobility",
+      "name": "Volthaat Mobility",
+      "entityType": "franchise_brand",
+      "tagline": "Charging and quick service for electric two- and three-wheelers",
+      "description": "Operator of compact EV charging and minor-service points for delivery riders, auto drivers and private owners.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Ahmedabad",
+      "foundedYear": 2021,
+      "verificationStatus": "pending",
+      "status": "active"
+    },
+    {
+      "slug": "kettle-gully",
+      "name": "Kettle Gully",
+      "entityType": "franchise_brand",
+      "tagline": "Kulhad chai and quick bites",
+      "description": "Chai kiosk brand serving office districts, colleges and transit points with a tight menu and standardised brewing.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Pune",
+      "foundedYear": 2019,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "sheetvahan-coldchain",
+      "name": "Sheetvahan Coldchain",
+      "entityType": "company",
+      "tagline": "Temperature-controlled storage for central India",
+      "description": "Cold storage and refrigerated transport operator serving fruit growers, dairies and pharmaceutical distributors.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Nagpur",
+      "foundedYear": 2013,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "melaworks-events",
+      "name": "Melaworks Events",
+      "entityType": "event_organiser",
+      "tagline": "Business gatherings that end in introductions",
+      "description": "Organiser of franchise showcases, buyer-seller forums and founder workshops in Indian cities and online.",
+      "headquartersCountry": "India",
+      "headquartersCity": "Mumbai",
+      "foundedYear": 2015,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "saffron-hatch",
+      "name": "Saffron Hatch Hospitality",
+      "entityType": "franchise_brand",
+      "tagline": "Indian street food for mall and delivery kitchens",
+      "description": "Dubai-based fast-casual brand serving chaat, rolls and rice bowls through food-court counters and delivery kitchens.",
+      "headquartersCountry": "United Arab Emirates",
+      "headquartersCity": "Dubai",
+      "foundedYear": 2018,
+      "verificationStatus": "verified",
+      "status": "active"
+    },
+    {
+      "slug": "lanternship-systems",
+      "name": "Lanternship Systems",
+      "entityType": "company",
+      "tagline": "Shipment paperwork without the paper chase",
+      "description": "Software company helping freight forwarders prepare, share and track export and import documents.",
+      "headquartersCountry": "Singapore",
+      "headquartersCity": "Singapore",
+      "foundedYear": 2017,
+      "verificationStatus": "unverified",
+      "status": "active"
+    }
+  ],
+  "opportunities": [
+    {
+      "market": "india",
+      "orgSlug": "dosa-taluka-foods",
+      "opportunityType": "franchise",
+      "sector": "Food & Beverage",
+      "title": "Dosa Taluka: South Indian Quick-Service Franchise",
+      "slug": "dosa-taluka-quick-service-franchise",
+      "summary": "Compact dosa outlet with a central batter kitchen, a short regional menu and a crew of eight to ten.",
+      "description": "Dosa Taluka runs company-owned outlets in Hyderabad and is now appointing its first franchise partners. An outlet needs 450 to 800 sq ft on a high street or in a food court. Batter, chutney bases and podi arrive daily from a central kitchen, so partners do not need a specialist cook for every shift. The investment range covers interiors, kitchen equipment, opening stock and the franchise fee, and excludes the rental deposit. Partners should plan to be present in the outlet for the first three months.",
+      "country": "India",
+      "city": "Hyderabad",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 280000000,
+      "financialMaxMinor": 450000000,
+      "confidentialMode": false,
+      "details": {
+        "franchiseFeeMinor": 60000000,
+        "royaltyBps": 500,
+        "liquidCapitalMinMinor": 150000000,
+        "unitFormats": [
+          "Food Court Counter",
+          "High-Street Outlet"
+        ],
+        "supportSummary": "Site review, three-week kitchen and crew training, opening team on site for ten days, daily central-kitchen supply",
+        "supportModel": "Site review, three-week kitchen and crew training, opening team on site for ten days, daily central-kitchen supply",
+        "contractYears": 5
+      },
+      "highlights": [
+        "450 to 800 sq ft formats",
+        "Central batter kitchen supply",
+        "5% royalty on net sales",
+        "Three weeks of crew training"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": true
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "dealvriksh-advisors",
+      "opportunityType": "business_for_sale",
+      "sector": "Manufacturing",
+      "title": "Precision CNC Components Unit with Long-Term Buyers",
+      "slug": "precision-cnc-components-unit-coimbatore",
+      "summary": "Running CNC job shop supplying pump and textile-machinery makers, offered as a going concern by its founder.",
+      "description": "This 16-year-old machining business makes turned and milled components for pump and textile-machinery manufacturers in the Coimbatore region. The sale includes eleven CNC machines, an inspection room, tooling and the trained workforce. The premises are leased with six years remaining. The founder is retiring and will stay for a six-month handover. The company name, address and customer list are shared only after the seller approves a connection request.",
+      "country": "India",
+      "city": "Coimbatore",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 4200000000,
+      "financialMaxMinor": 4200000000,
+      "confidentialMode": true,
+      "confidentialDetails": {
+        "legalEntityName": "Kovaipriya Precision Components Private Limited",
+        "exactAddress": "Demo address, SIDCO Industrial Estate area, Coimbatore, Tamil Nadu",
+        "diligenceSummary": "Three years of accounts, machine list with service history, and customer-wise sales summary available for review."
+      },
+      "details": {
+        "annualRevenueMinor": 5600000000,
+        "ebitdaMinor": 780000000,
+        "reasonForSale": "Founder retiring with no family successor",
+        "yearEstablished": 2010,
+        "employeeRange": "25–50",
+        "sellerFinancing": false,
+        "supportSummary": "Six-month founder handover, including customer introductions"
+      },
+      "highlights": [
+        "Eleven CNC machines included",
+        "Six years left on the lease",
+        "Six-month founder handover",
+        "Name shared after approval"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": true
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "patravali-fibreware",
+      "opportunityType": "joint_venture",
+      "sector": "Sustainable Packaging",
+      "title": "Bagasse Tableware Plant: Second-Line Joint Venture",
+      "slug": "bagasse-tableware-plant-joint-venture-kolhapur",
+      "summary": "Compostable tableware maker seeks a partner to co-fund a second moulding line and open new sales channels.",
+      "description": "Patravali Fibreware moulds plates, bowls and takeaway containers from sugarcane bagasse sourced from mills around Kolhapur. The existing line is close to full capacity in the wedding and festival season. The company proposes a jointly owned entity to run a second line on land it already holds. It brings the site, process knowledge and raw-material contracts. The partner brings capital and access to food-service, retail or export buyers.",
+      "country": "India",
+      "city": "Kolhapur",
+      "targetRegions": [
+        "India",
+        "United Arab Emirates",
+        "United Kingdom"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 1500000000,
+      "financialMaxMinor": 3000000000,
+      "confidentialMode": false,
+      "details": {
+        "proposedStructure": "New jointly owned company, with Patravali holding 55% and the partner 45%, open to discussion",
+        "partnerSought": "Food-service distributor, packaging company or export house",
+        "partnerContribution": "₹1.5 to ₹3 crore in capital, plus an established sales channel"
+      },
+      "highlights": [
+        "Land already available",
+        "Raw material sourced nearby",
+        "45% partner stake proposed",
+        "Domestic and export demand"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": true
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "ojasvriksha-naturals",
+      "opportunityType": "strategic_partnership",
+      "sector": "Health & Wellness",
+      "title": "Ayurvedic Personal Care: Regional Distribution Partners",
+      "slug": "ayurvedic-personal-care-distribution-kochi",
+      "summary": "Kerala maker of hair oils, soaps and balms is appointing distributors for western and northern India.",
+      "description": "Ojasvriksha Naturals sells mainly through pharmacies and gift stores in Kerala and Tamil Nadu. It now wants distributors who already supply chemists, modern trade or hotel spas in other states. The investment range is the expected opening stock and working capital, not a fee. Territories are defined by state, and exclusivity is considered once a partner meets agreed quarterly volumes. Marketing material and staff product training are provided.",
+      "country": "India",
+      "city": "Kochi",
+      "targetRegions": [
+        "India",
+        "United Arab Emirates",
+        "Singapore"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 100000000,
+      "financialMaxMinor": 250000000,
+      "confidentialMode": false,
+      "details": {
+        "partnershipModel": "State-level distribution with volume-linked exclusivity",
+        "partnershipScope": "Distribution to chemists, modern trade and hotel spas, by state",
+        "partnerSought": "Distributors with an existing chemist, retail or hospitality network",
+        "exclusivityAvailable": true
+      },
+      "highlights": [
+        "No franchise fee or equity",
+        "State-level exclusivity possible",
+        "32 ready-to-sell products",
+        "Product training included"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": true
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "tinkerleaf-learning",
+      "opportunityType": "franchise",
+      "sector": "Education & EdTech",
+      "title": "Tinkerleaf: Robotics and Coding Studio Franchise",
+      "slug": "tinkerleaf-robotics-coding-studio-franchise",
+      "summary": "After-school robotics and coding studio for ages 6 to 15, taught in batches of ten.",
+      "description": "Tinkerleaf studios teach robotics, electronics and coding through term-long projects. A studio needs 700 to 1,000 sq ft in a residential area, with two classrooms and a small parent lounge. Partners receive the curriculum, project kits, instructor training and a booking system. A school-partner format is also available for operators who already work with schools and do not want a separate studio. A background in teaching helps but is not required.",
+      "country": "India",
+      "city": "Bengaluru",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 140000000,
+      "financialMaxMinor": 220000000,
+      "confidentialMode": false,
+      "details": {
+        "franchiseFeeMinor": 40000000,
+        "royaltyBps": 800,
+        "liquidCapitalMinMinor": 80000000,
+        "unitFormats": [
+          "Neighbourhood Studio",
+          "School Partner Lab"
+        ],
+        "supportSummary": "Licensed curriculum, project kits, two-week instructor training, admissions and booking software",
+        "supportModel": "Licensed curriculum, project kits, two-week instructor training, admissions and booking software",
+        "contractYears": 5
+      },
+      "highlights": [
+        "Batches of ten students",
+        "700 to 1,000 sq ft studio",
+        "Curriculum and kits supplied",
+        "School-partner format available"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": true
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "nirvaaha-diagnostics",
+      "opportunityType": "franchise",
+      "sector": "Healthcare & Diagnostics",
+      "title": "Nirvaaha Diagnostics: Sample Collection Centre Franchise",
+      "slug": "nirvaaha-diagnostics-collection-centre-franchise",
+      "summary": "Low-space sample collection centre backed by a central pathology lab in Lucknow.",
+      "description": "Partners run a 200 to 300 sq ft collection centre while all testing takes place at the Nirvaaha laboratory in Lucknow. The brand arranges sample transport twice a day, digital reports and phlebotomist training. There is no royalty; the partner earns an agreed share of each test billed. The format suits pharmacists, clinic owners and healthcare professionals in towns within a day of Lucknow. Local health registrations remain the responsibility of the partner.",
+      "country": "India",
+      "city": "Lucknow",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 50000000,
+      "financialMaxMinor": 90000000,
+      "confidentialMode": false,
+      "details": {
+        "franchiseFeeMinor": 15000000,
+        "liquidCapitalMinMinor": 30000000,
+        "unitFormats": [
+          "Collection Centre",
+          "Clinic Counter"
+        ],
+        "supportSummary": "Phlebotomist training, twice-daily sample pickup, digital reporting, local launch material",
+        "supportModel": "Phlebotomist training, twice-daily sample pickup, digital reporting, local launch material",
+        "contractYears": 3
+      },
+      "highlights": [
+        "200 to 300 sq ft",
+        "Revenue share, no royalty",
+        "Twice-daily sample pickup",
+        "Suited to pharmacists and clinics"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "suds-haveli",
+      "opportunityType": "franchise",
+      "sector": "Home & Personal Services",
+      "title": "Suds Haveli: Laundry and Dry-Cleaning Store Franchise",
+      "slug": "suds-haveli-laundry-store-franchise",
+      "summary": "Walk-in laundry store with home pickup, serving families, hostels and boutique hotels.",
+      "description": "A Suds Haveli store combines a customer counter with a small processing area holding commercial washers, dryers and steam finishing tables. The recommended size is 500 to 700 sq ft with three-phase power and reliable water. Orders arrive through the counter, the app and monthly contracts with hostels and hotels. The brand helps with machine selection, installation and the first institutional contracts. Partners handle local staffing and delivery.",
+      "country": "India",
+      "city": "Jaipur",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 180000000,
+      "financialMaxMinor": 300000000,
+      "confidentialMode": false,
+      "details": {
+        "franchiseFeeMinor": 35000000,
+        "royaltyBps": 600,
+        "liquidCapitalMinMinor": 100000000,
+        "unitFormats": [
+          "Processing Store",
+          "Pickup-Only Counter"
+        ],
+        "supportSummary": "Machine sourcing, installation supervision, ten-day operations training, order-management app",
+        "supportModel": "Machine sourcing, installation supervision, ten-day operations training, order-management app",
+        "contractYears": 5
+      },
+      "highlights": [
+        "Walk-in and pickup orders",
+        "Hostel and hotel contracts",
+        "500 to 700 sq ft store",
+        "6% royalty"
+      ],
+      "status": "published",
+      "verificationStatus": "unverified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "volthaat-mobility",
+      "opportunityType": "franchise",
+      "sector": "Electric Mobility",
+      "title": "Volthaat: EV Charging and Quick-Service Point",
+      "slug": "volthaat-ev-charging-service-franchise",
+      "summary": "Charging and minor-service point for electric scooters, delivery fleets and e-autos.",
+      "description": "Volthaat points serve riders who need a dependable charge and a quick repair close to their route. The standard format has six to ten charging bays, a two-ramp service area and a small waiting space. Partners with roadside land, fuel stations or parking lots are preferred. The company supplies charging equipment, monitoring software and technician training. The upper end of the range covers a larger site and a new electricity connection.",
+      "country": "India",
+      "city": "Ahmedabad",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 220000000,
+      "financialMaxMinor": 600000000,
+      "confidentialMode": false,
+      "details": {
+        "franchiseFeeMinor": 50000000,
+        "royaltyBps": 400,
+        "liquidCapitalMinMinor": 120000000,
+        "unitFormats": [
+          "Charging Point",
+          "Charging and Service Hub"
+        ],
+        "supportSummary": "Site and load assessment, charger supply, technician training, remote monitoring software",
+        "supportModel": "Site and load assessment, charger supply, technician training, remote monitoring software",
+        "contractYears": 7
+      },
+      "highlights": [
+        "Six to ten charging bays",
+        "Suits owners of roadside land",
+        "Technician training included",
+        "4% royalty"
+      ],
+      "status": "published",
+      "verificationStatus": "unverified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "kettle-gully",
+      "opportunityType": "franchise",
+      "sector": "Food & Beverage",
+      "title": "Kettle Gully: Kulhad Chai Kiosk Franchise",
+      "slug": "kettle-gully-chai-kiosk-franchise",
+      "summary": "Small-format chai kiosk for office districts, colleges and transit points, run by a team of three.",
+      "description": "Kettle Gully serves kulhad chai, filter coffee and a short list of snacks from kiosks of 80 to 200 sq ft. Tea blends and spice mixes come pre-portioned, which keeps taste consistent and training short. The brand works best in places with steady weekday footfall, such as office parks, colleges and bus stations. The lower end of the range is a cart or kiosk, and the upper end is a small seated outlet. Partners can apply for a cluster of three kiosks in one city.",
+      "country": "India",
+      "city": "Pune",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 70000000,
+      "financialMaxMinor": 140000000,
+      "confidentialMode": false,
+      "details": {
+        "franchiseFeeMinor": 20000000,
+        "royaltyBps": 400,
+        "liquidCapitalMinMinor": 40000000,
+        "unitFormats": [
+          "Kiosk",
+          "Small Seated Outlet"
+        ],
+        "supportSummary": "Location advice, one-week brewing and hygiene training, pre-portioned blends, launch-week support",
+        "supportModel": "Location advice, one-week brewing and hygiene training, pre-portioned blends, launch-week support",
+        "contractYears": 3
+      },
+      "highlights": [
+        "80 to 200 sq ft formats",
+        "Team of three",
+        "Pre-portioned tea blends",
+        "Three-kiosk clusters available"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "dealvriksh-advisors",
+      "opportunityType": "business_for_sale",
+      "sector": "Hospitality & Tourism",
+      "title": "Eighteen-Room Boutique Hotel Near the Udaipur Lakes",
+      "slug": "boutique-hotel-udaipur-lakes-sale",
+      "summary": "Operating boutique hotel with a rooftop restaurant, offered with its staff and forward bookings.",
+      "description": "The hotel has 18 rooms, a 50-seat rooftop restaurant and a small event courtyard. It trades all year, with its strongest months between October and March. The sale covers the freehold property, furnishings, licences that can be transferred and forward bookings. The owners are moving abroad and prefer a buyer who will retain the existing team. The property name and exact location are shared once the seller approves a connection request.",
+      "country": "India",
+      "city": "Udaipur",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 6800000000,
+      "financialMaxMinor": 6800000000,
+      "confidentialMode": true,
+      "confidentialDetails": {
+        "legalEntityName": "Jheelkothi Heritage Stays LLP",
+        "exactAddress": "Demo address, near Lake Pichola, Udaipur, Rajasthan",
+        "diligenceSummary": "Property papers, three years of accounts and monthly occupancy records available for review."
+      },
+      "details": {
+        "annualRevenueMinor": 2100000000,
+        "ebitdaMinor": 620000000,
+        "reasonForSale": "Owners relocating abroad",
+        "yearEstablished": 2012,
+        "employeeRange": "10–25",
+        "sellerFinancing": true,
+        "supportSummary": "Three-month handover with the current general manager in place"
+      },
+      "highlights": [
+        "Freehold property included",
+        "18 rooms and rooftop dining",
+        "Part seller financing considered",
+        "Existing team willing to stay"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "sheetvahan-coldchain",
+      "opportunityType": "joint_venture",
+      "sector": "Logistics & Cold Chain",
+      "title": "Multi-Commodity Cold Storage Joint Venture",
+      "slug": "multi-commodity-cold-storage-joint-venture-nagpur",
+      "summary": "Cold-chain operator seeks a co-investor for a new storage hub for citrus, dairy and pharma goods.",
+      "description": "Sheetvahan operates cold storage and refrigerated vehicles from Nagpur, close to the orange belt and major road corridors. It plans a second hub with separate chambers for fruit, dairy and pharmaceutical products. The company will manage construction, compliance and daily operations. It is looking for a partner who can co-fund the project and either commit storage volume or bring a client network. Site options have been shortlisted and the partner will take part in the final choice.",
+      "country": "India",
+      "city": "Nagpur",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 2000000000,
+      "financialMaxMinor": 5000000000,
+      "confidentialMode": false,
+      "details": {
+        "proposedStructure": "Project company with Sheetvahan as operating partner; shareholding based on capital contributed",
+        "partnerSought": "Agri-business, food company, pharma distributor or infrastructure investor",
+        "partnerContribution": "₹2 to ₹5 crore in capital, ideally with committed storage volume"
+      },
+      "highlights": [
+        "Experienced operating partner",
+        "Separate pharma chamber planned",
+        "Close to major road corridors",
+        "Partner joins site selection"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "dealvriksh-advisors",
+      "opportunityType": "business_for_sale",
+      "sector": "Textiles & Home Furnishing",
+      "title": "Karurina Home: Handloom Home-Linen Brand and Workshop",
+      "slug": "karurina-home-linen-brand-sale-karur",
+      "summary": "Home-linen label with its own stitching workshop, wholesale buyers and an online store.",
+      "description": "Karurina Home designs table linen, cushion covers and kitchen textiles, buying cloth from weavers around Karur and stitching in its own workshop. About two-thirds of sales come from wholesale buyers and the rest from its website and online marketplaces. The sale includes the brand, designs, stock, stitching machines and the online store. The two founders want to separate their business interests and will support the buyer for four months. The workshop is rented and the lease can be transferred.",
+      "country": "India",
+      "city": "Karur",
+      "targetRegions": [
+        "India"
+      ],
+      "currency": "INR",
+      "financialMinMinor": 1900000000,
+      "financialMaxMinor": 1900000000,
+      "confidentialMode": false,
+      "details": {
+        "annualRevenueMinor": 3400000000,
+        "ebitdaMinor": 380000000,
+        "reasonForSale": "Founders separating their business interests",
+        "yearEstablished": 2015,
+        "employeeRange": "10–25",
+        "sellerFinancing": true,
+        "supportSummary": "Four-month transition with both founders"
+      },
+      "highlights": [
+        "Brand, designs and stock included",
+        "Wholesale and online sales",
+        "Transferable workshop lease",
+        "Four-month founder support"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "international",
+      "orgSlug": "saffron-hatch",
+      "opportunityType": "franchise",
+      "sector": "Food & Beverage",
+      "title": "Saffron Hatch: Indian Street Food Franchise",
+      "slug": "saffron-hatch-indian-street-food-franchise",
+      "summary": "Chaat, rolls and rice bowls from mall counters and delivery kitchens across the Emirates.",
+      "description": "Saffron Hatch offers a compact Indian street-food menu designed for food courts and delivery kitchens. A counter needs 300 to 500 sq ft and a team of six. Sauces and marinades are prepared centrally in Dubai and supplied chilled. The brand is looking for partners in Abu Dhabi, Sharjah and Ras Al Khaimah, and will consider master-franchise proposals for India and Singapore. The investment range excludes the mall security deposit.",
+      "country": "United Arab Emirates",
+      "city": "Dubai",
+      "targetRegions": [
+        "United Arab Emirates",
+        "India",
+        "Singapore"
+      ],
+      "currency": "AED",
+      "financialMinMinor": 35000000,
+      "financialMaxMinor": 60000000,
+      "confidentialMode": false,
+      "details": {
+        "franchiseFeeMinor": 7500000,
+        "royaltyBps": 600,
+        "liquidCapitalMinMinor": 20000000,
+        "unitFormats": [
+          "Food Court Counter",
+          "Delivery Kitchen"
+        ],
+        "supportSummary": "Menu and kitchen design, three-week training in Dubai, central sauce supply, delivery-platform setup",
+        "supportModel": "Menu and kitchen design, three-week training in Dubai, central sauce supply, delivery-platform setup",
+        "contractYears": 5
+      },
+      "highlights": [
+        "Mall and delivery formats",
+        "Central sauce kitchen",
+        "Master-franchise proposals welcome",
+        "6% royalty"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "international",
+      "orgSlug": "lanternship-systems",
+      "opportunityType": "strategic_partnership",
+      "sector": "B2B Software & Logistics",
+      "title": "Freight Document Software: Reseller Partnership for India",
+      "slug": "freight-document-software-reseller-partnership",
+      "summary": "Singapore software company seeks resellers who already work with Indian freight forwarders.",
+      "description": "Lanternship helps freight forwarders prepare and share shipping documents from one place instead of long email chains. The company has customers in Singapore and wants resellers in Mumbai, Chennai and Delhi to handle sales, onboarding and first-line support. Partners earn a recurring share of subscription income. There is no joining fee, and commercial terms are agreed with each partner. Product training and demonstration accounts are provided.",
+      "country": "Singapore",
+      "city": "Singapore",
+      "targetRegions": [
+        "Singapore",
+        "India",
+        "United Arab Emirates"
+      ],
+      "currency": "SGD",
+      "financialMinMinor": 0,
+      "financialMaxMinor": 0,
+      "confidentialMode": false,
+      "details": {
+        "partnershipModel": "Reseller agreement with recurring revenue share",
+        "partnershipScope": "Sales, onboarding and first-line support for freight forwarders in India",
+        "partnerSought": "Logistics consultants, IT resellers or customs-software providers",
+        "exclusivityAvailable": false
+      },
+      "highlights": [
+        "No joining fee",
+        "Recurring revenue share",
+        "Product training included",
+        "Mumbai, Chennai and Delhi focus"
+      ],
+      "status": "published",
+      "verificationStatus": "unverified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    },
+    {
+      "market": "international",
+      "orgSlug": "dealvriksh-advisors",
+      "opportunityType": "business_for_sale",
+      "sector": "Retail & Grocery",
+      "title": "Established South Asian Grocery Store in Leicester",
+      "slug": "south-asian-grocery-store-leicester-sale",
+      "summary": "Long-running neighbourhood grocery with fresh produce, a loyal customer base and a leasehold shop.",
+      "description": "This family-run store sells fresh produce, spices, rice, frozen foods and household goods to a loyal local customer base. The leasehold premises include a 1,900 sq ft sales floor, cold room and rear storage. The price covers fixtures, goodwill and the remaining lease, with stock valued separately on completion. The owners are retiring after more than twenty years. The store name and address are shared after the seller approves a connection request.",
+      "country": "United Kingdom",
+      "city": "Leicester",
+      "targetRegions": [
+        "United Kingdom",
+        "India"
+      ],
+      "currency": "GBP",
+      "financialMinMinor": 26500000,
+      "financialMaxMinor": 26500000,
+      "confidentialMode": true,
+      "confidentialDetails": {
+        "legalEntityName": "Melton Pantry Foods Limited",
+        "exactAddress": "Demo address, Belgrave area, Leicester",
+        "diligenceSummary": "Three years of accounts, lease summary and supplier list available for review."
+      },
+      "details": {
+        "annualRevenueMinor": 115000000,
+        "ebitdaMinor": 8200000,
+        "reasonForSale": "Owners retiring",
+        "yearEstablished": 2004,
+        "employeeRange": "5–10",
+        "sellerFinancing": false,
+        "supportSummary": "Eight-week handover with supplier introductions"
+      },
+      "highlights": [
+        "1,900 sq ft sales floor",
+        "Over twenty years of trading",
+        "Stock valued separately",
+        "Eight-week handover"
+      ],
+      "status": "published",
+      "verificationStatus": "verified",
+      "editorialFeatured": {
+        "isFeatured": false
+      },
+      "paidPromotion": {
+        "isSponsored": false
+      },
+      "isSampleSeed": true
+    }
+  ],
+  "events": [
+    {
+      "market": "india",
+      "orgSlug": "melaworks-events",
+      "title": "Reading a Franchise Agreement: Live Session for First-Time Buyers",
+      "slug": "reading-a-franchise-agreement-online",
+      "category": "Workshop",
+      "summary": "A 90-minute online walkthrough of fees, territory, renewal and exit terms, with time for questions.",
+      "description": "Many first-time franchisees sign before they understand what they are agreeing to. This session walks through a specimen agreement clause by clause, covering fees, royalties, territory, renewal and exit. The last 30 minutes are open for questions. The session is educational and does not replace advice from your own lawyer.",
+      "format": "virtual",
+      "ticketingType": "free_rsvp",
+      "externalRegistrationUrl": null,
+      "startAt": "2027-01-21T12:30:00.000Z",
+      "endAt": "2027-01-21T14:00:00.000Z",
+      "timezone": "Asia/Kolkata",
+      "country": "India",
+      "city": "Online",
+      "virtualJoinUrl": "https://example.com/live/franchise-agreement-session",
+      "capacity": 300,
+      "status": "published",
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "melaworks-events",
+      "title": "Mumbai Franchise Showcase 2027",
+      "slug": "mumbai-franchise-showcase-2027",
+      "category": "Franchise Expo",
+      "summary": "Two days of brand stalls, unit-cost walkthroughs and pre-booked meetings with franchise teams.",
+      "description": "Meet food, education, healthcare and service brands that are appointing franchise partners in western India. Each exhibitor shares an investment range and fee structure in the same format, so visitors can compare them easily. Day one focuses on first-time buyers and day two on multi-unit operators. Doors open from 10 am to 6 pm on both days.",
+      "format": "in_person",
+      "ticketingType": "free_rsvp",
+      "externalRegistrationUrl": null,
+      "startAt": "2027-02-05T04:30:00.000Z",
+      "endAt": "2027-02-06T12:30:00.000Z",
+      "timezone": "Asia/Kolkata",
+      "country": "India",
+      "city": "Mumbai",
+      "venueName": "Sagar Pavilion Exhibition Hall, Goregaon East",
+      "virtualJoinUrl": null,
+      "capacity": 600,
+      "status": "published",
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "melaworks-events",
+      "title": "Bengaluru Food Franchise Founders Meet",
+      "slug": "bengaluru-food-franchise-founders-meet",
+      "category": "Networking",
+      "summary": "A small-room meet for café and quick-service founders, area franchisees and kitchen suppliers.",
+      "description": "This one-day meet is for food founders who are ready to franchise and operators who want to open their first or next outlet. The morning covers supply, kitchen design and staffing through short talks by operators. The afternoon is reserved for hosted table discussions of eight people each. Lunch is included and places are limited to 120.",
+      "format": "in_person",
+      "ticketingType": "free_rsvp",
+      "externalRegistrationUrl": null,
+      "startAt": "2027-02-20T05:00:00.000Z",
+      "endAt": "2027-02-20T11:00:00.000Z",
+      "timezone": "Asia/Kolkata",
+      "country": "India",
+      "city": "Bengaluru",
+      "venueName": "The Courtyard Commons, Indiranagar",
+      "virtualJoinUrl": null,
+      "capacity": 120,
+      "status": "published",
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "melaworks-events",
+      "title": "Delhi Business Buyers and Sellers Forum",
+      "slug": "delhi-business-buyers-sellers-forum",
+      "category": "Business Expo",
+      "summary": "A ticketed one-day forum on valuing, buying and handing over owner-run businesses.",
+      "description": "The forum brings together owners planning an exit, buyers looking for a running business and advisers who work on small-company sales. Sessions cover valuation, due diligence, bank finance and the first hundred days after a handover. Attendees in Delhi can book private introductions, and online attendees can join all main sessions. Tickets are sold on the organiser website.",
+      "format": "hybrid",
+      "ticketingType": "external_paid",
+      "externalRegistrationUrl": "https://example.com/tickets/delhi-business-forum",
+      "startAt": "2027-03-12T04:30:00.000Z",
+      "endAt": "2027-03-12T11:30:00.000Z",
+      "timezone": "Asia/Kolkata",
+      "country": "India",
+      "city": "New Delhi",
+      "venueName": "Aravalli Convention Rooms, Aerocity",
+      "virtualJoinUrl": "https://example.com/live/delhi-business-forum",
+      "capacity": 250,
+      "status": "published",
+      "isSampleSeed": true
+    },
+    {
+      "market": "india",
+      "orgSlug": "melaworks-events",
+      "title": "Coimbatore Manufacturing Partnerships Day",
+      "slug": "coimbatore-manufacturing-partnerships-day",
+      "category": "Industry Forum",
+      "summary": "Factory owners, distributors and investors meet to discuss joint ventures and supply partnerships.",
+      "description": "A working day for manufacturers who want a partner for capital, technology or distribution. The programme opens with two case discussions on how joint ventures are structured and what makes them fail. It continues with ten-minute partner pitches and one-to-one meetings. Overseas participants can join the pitches online.",
+      "format": "hybrid",
+      "ticketingType": "free_rsvp",
+      "externalRegistrationUrl": null,
+      "startAt": "2027-04-10T04:30:00.000Z",
+      "endAt": "2027-04-10T11:00:00.000Z",
+      "timezone": "Asia/Kolkata",
+      "country": "India",
+      "city": "Coimbatore",
+      "venueName": "Noyyal Trade Centre, Avinashi Road",
+      "virtualJoinUrl": "https://example.com/live/coimbatore-partnerships-day",
+      "capacity": 200,
+      "status": "published",
+      "isSampleSeed": true
+    }
+  ],
+  "verificationRequests": [
+    {
+      "orgSlug": "volthaat-mobility",
+      "targetType": "organization",
+      "legalEntityName": "Volthaat Mobility Private Limited (demo entity)",
+      "registrationNumber": "DEMO-VOLTHAAT-001",
+      "jurisdictionCountry": "India",
+      "officialWebsite": "https://example.com/volthaat",
+      "supportingNotes": "Demo request for the admin verification queue.",
+      "status": "pending"
+    }
+  ]
+}

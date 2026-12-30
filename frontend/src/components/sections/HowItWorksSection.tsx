@@ -119,7 +119,7 @@ export function HowItWorksSection() {
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-electric-500 to-royal-600 text-white shadow-md shadow-electric-500/20 transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:shadow-lg group-hover:shadow-electric-500/35">
                       <Icon className="h-6 w-6" aria-hidden="true" />
                     </span>
-                    <span className="font-mono text-2xl font-bold text-slate-300 transition-colors group-hover:text-electric-400">
+                    <span className="font-mono text-2xl font-bold text-slate-500 transition-colors group-hover:text-royal-600">
                       {step.number}
                     </span>
                   </div>

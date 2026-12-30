@@ -7,7 +7,7 @@ export function formatMinorCurrency(amountMinor: number, currency = 'USD'): stri
   const major = amountMinor / divisor;
 
   try {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(code === 'INR' ? 'en-IN' : 'en-US', {
       style: 'currency',
       currency: code,
       maximumFractionDigits: 0,

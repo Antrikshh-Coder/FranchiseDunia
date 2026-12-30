@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { EventModel, EventRegistrationModel, OrganizationModel } from '../models';
 import { AppError } from '../utils/AppError';
 import { sendSuccess } from '../utils/apiResponse';
+import { httpUrl } from '../utils/httpUrl';
 
 export const listEventsQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
@@ -17,28 +18,73 @@ export const registerEventSchema = z.object({
   attendeeNotes: z.string().trim().max(400).optional(),
 });
 
-export const createEventSchema = z.object({
+function isTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const eventFields = z.object({
   title: z.string().trim().min(5).max(140),
   category: z.string().trim().min(2).max(60),
   summary: z.string().trim().min(10).max(400),
   description: z.string().trim().min(15).max(5000),
   format: z.enum(['in_person', 'virtual', 'hybrid']),
-  ticketingType: z.enum(['free_rsvp', 'external_paid']).default('free_rsvp'),
-  externalRegistrationUrl: z.string().url().optional().nullable(),
+  ticketingType: z.enum(['free_rsvp', 'external_paid']),
+  externalRegistrationUrl: httpUrl.nullable().optional(),
+  virtualJoinUrl: httpUrl.nullable().optional(),
   startAt: z.string().datetime(),
   endAt: z.string().datetime(),
-  timezone: z.string().trim().min(2).default('UTC'),
+  timezone: z.string().trim().max(60).refine(isTimezone, 'Unknown time zone.'),
   country: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80),
   venueName: z.string().trim().max(120).optional(),
-  capacity: z.number().int().min(1).max(10000).optional().default(100),
+  capacity: z.number().int().min(1).max(10000),
 });
+
+export const createEventSchema = eventFields.extend({
+  ticketingType: eventFields.shape.ticketingType.default('free_rsvp'),
+  timezone: eventFields.shape.timezone.default('UTC'),
+  capacity: eventFields.shape.capacity.default(100),
+});
+
+/** Built from the fields without defaults, so a field that is not sent keeps its saved value. */
+export const updateEventSchema = eventFields
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, { message: 'Send at least one field to change.' });
+
+function assertTicketLink(ticketingType: string, externalRegistrationUrl?: string | null): void {
+  if (ticketingType === 'external_paid' && !externalRegistrationUrl) {
+    throw new AppError(
+      400,
+      'EXTERNAL_URL_REQUIRED',
+      'External registration URL is required for paid events.'
+    );
+  }
+}
+
+function assertStartsInFuture(startAt: Date): void {
+  if (startAt <= new Date()) {
+    const issue = 'The event must start in the future.';
+    throw new AppError(400, 'VALIDATION_ERROR', issue, [{ field: 'startAt', issue }]);
+  }
+}
+
+function assertEndsAfterStart(startAt: Date, endAt: Date): void {
+  if (endAt <= startAt) {
+    const issue = 'The event must end after it starts.';
+    throw new AppError(400, 'VALIDATION_ERROR', issue, [{ field: 'endAt', issue }]);
+  }
+}
 
 export async function handleListEvents(req: Request, res: Response): Promise<void> {
   const query = req.query as z.infer<typeof listEventsQuerySchema>;
   const filter: Record<string, unknown> = {
     status: 'published',
-    startAt: { $exists: true },
+    endAt: { $gte: new Date() },
     format: { $in: ['in_person', 'virtual', 'hybrid'] },
   };
 
@@ -73,11 +119,75 @@ export async function handleListMyRegistrations(req: Request, res: Response): Pr
     userId: req.authUser.id,
     status: 'confirmed',
   })
-    .populate('eventId')
+    .populate({ path: 'eventId', select: '+virtualJoinUrl -moderationReason' })
     .sort({ registeredAt: -1 })
     .lean();
 
-  sendSuccess(res, { registrations });
+  sendSuccess(res, {
+    registrations: registrations.map((registration) => {
+      const event = registration.eventId;
+      // An edited event is reviewed again, and its new link is not shown before that.
+      return event && event.status !== 'published'
+        ? { ...registration, eventId: { ...event, virtualJoinUrl: null } }
+        : registration;
+    }),
+  });
+}
+
+export async function handleListMyEvents(req: Request, res: Response): Promise<void> {
+  if (!req.authUser) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication is required.');
+  }
+
+  const items = await EventModel.find({ organiserUserId: req.authUser.id })
+    .select('+virtualJoinUrl')
+    .populate('organizationId', 'name slug verificationStatus')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  sendSuccess(res, {
+    items: items.map((item) => ({
+      ...item,
+      moderationReason: item.status === 'pending_review' ? null : (item.moderationReason ?? null),
+    })),
+  });
+}
+
+export async function handleUpdateEvent(req: Request, res: Response): Promise<void> {
+  if (!req.authUser) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication is required.');
+  }
+  const body = req.body as z.infer<typeof updateEventSchema>;
+  const event = await EventModel.findById(req.params.id).select('+virtualJoinUrl');
+  if (!event) {
+    throw new AppError(404, 'NOT_FOUND', 'Event not found.');
+  }
+  if (event.organiserUserId.toString() !== req.authUser.id) {
+    throw new AppError(403, 'NOT_OWNER', 'Only the organiser can change this event.');
+  }
+  if (event.status === 'cancelled' || event.status === 'completed') {
+    throw new AppError(409, 'EVENT_CLOSED', `A ${event.status} event cannot be edited.`);
+  }
+
+  const previousStart = event.startAt.getTime();
+  event.set(body);
+  if (event.startAt.getTime() !== previousStart) assertStartsInFuture(event.startAt);
+  assertEndsAfterStart(event.startAt, event.endAt);
+  assertTicketLink(event.ticketingType, event.externalRegistrationUrl);
+  if (event.ticketingType !== 'external_paid') event.externalRegistrationUrl = null;
+  if (event.capacity !== null && event.capacity < event.registeredCount) {
+    const issue = `${event.registeredCount} people have already registered.`;
+    throw new AppError(400, 'VALIDATION_ERROR', `Capacity is too low: ${issue}`, [
+      { field: 'capacity', issue },
+    ]);
+  }
+
+  event.status = 'pending_review';
+  // Always write the status, or an approval at this same moment would publish the new text.
+  event.markModified('status');
+  await event.save();
+
+  sendSuccess(res, { event });
 }
 
 export async function handleGetEventBySlug(req: Request, res: Response): Promise<void> {
@@ -127,13 +237,11 @@ export async function handleCreateEvent(req: Request, res: Response): Promise<vo
   }
   const body = req.body as z.infer<typeof createEventSchema>;
 
-  if (body.ticketingType === 'external_paid' && !body.externalRegistrationUrl) {
-    throw new AppError(
-      400,
-      'EXTERNAL_URL_REQUIRED',
-      'External registration URL is required for paid events.'
-    );
-  }
+  const startAt = new Date(body.startAt);
+  const endAt = new Date(body.endAt);
+  assertTicketLink(body.ticketingType, body.externalRegistrationUrl);
+  assertStartsInFuture(startAt);
+  assertEndsAfterStart(startAt, endAt);
 
   let org = await OrganizationModel.findOne({ ownerUserId: req.authUser.id });
   if (!org) {
@@ -165,14 +273,15 @@ export async function handleCreateEvent(req: Request, res: Response): Promise<vo
     ticketingType: body.ticketingType,
     externalRegistrationUrl:
       body.ticketingType === 'external_paid' ? body.externalRegistrationUrl : null,
-    startAt: new Date(body.startAt),
-    endAt: new Date(body.endAt),
+    virtualJoinUrl: body.virtualJoinUrl ?? null,
+    startAt,
+    endAt,
     timezone: body.timezone,
     country: body.country,
     city: body.city,
     venueName: body.venueName,
     capacity: body.capacity,
-    status: 'published',
+    status: 'pending_review',
     isSampleSeed: false,
   });
 
@@ -232,6 +341,13 @@ export async function handleRegisterForEvent(req: Request, res: Response): Promi
     passCode,
     shareProfileWithOrganiser,
     attendeeNotes,
+  }).catch(async (err: unknown) => {
+    // Give the seat back, for example when two clicks arrive at once.
+    await EventModel.updateOne({ _id: event._id }, { $inc: { registeredCount: -1 } });
+    if ((err as { code?: number }).code === 11000) {
+      throw new AppError(409, 'ALREADY_REGISTERED', 'You are already registered for this event.');
+    }
+    throw err;
   });
 
   sendSuccess(

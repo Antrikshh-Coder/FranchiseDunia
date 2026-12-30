@@ -270,3 +270,79 @@ In every Express router, **static route segments MUST be registered BEFORE dynam
 | `POST` | `/api/v1/admin/users/:id/status` | Suspend or reactivate user account | `Admin` | `admin` | `{ accountStatus: "active" \| "suspended", reason }` | `200` `{ success: true, data: { user }, meta: {} }` | `400 CANNOT_SUSPEND_SELF` |
 | `POST` | `/api/v1/admin/categories` | Create/update opportunity category | `Admin` | `admin` | `{ name, slug, iconKey, description, isActive, sortOrder }` | `201` `{ success: true, data: { category }, meta: {} }` | `409 SLUG_EXISTS` |
 | `GET` | `/api/v1/admin/audit-logs` | Read immutable admin activity log | `Admin` | `admin` | Query: `adminUserId?, action?, targetType?, page?, limit?` | `200` `{ success: true, data: { items: [...] }, meta: { page, limit, total, totalPages } }` | `403 FORBIDDEN_ROLE` |
+
+---
+
+## 13. Implemented in the December 2026 Sprint
+
+This section describes the API as built. Where it differs from the sections above, this section is right. Every path starts with `/api/v1`. "Owner" is the signed-in user who owns the record.
+
+General rules: `400` bad input, `401` signed out, `403` not allowed, `404` no such record, `409` not possible in the current status, `429 RATE_LIMITED`.
+
+### 13.1 Listings
+
+| Request | Access | Notes |
+| :--- | :--- | :--- |
+| `POST /opportunities` | Verified email | Saved as `pending_review` |
+| `PATCH /opportunities/:id` | Owner | Any subset of the create fields. Returns to `pending_review`. `409` when archived |
+| `PATCH /opportunities/:id/status` | Owner | `{ status: "paused" \| "published" \| "archived" }`. Only a `paused` listing can return to `published`. Otherwise `409 INVALID_STATUS_CHANGE` |
+| `GET /opportunities/mine` | Signed in | Adds `moderationReason`, which is `null` while the listing is in review |
+| `GET /opportunities?sort=` | Public | `newest`, `amount_asc`, `amount_desc`. Amounts also need `currency` |
+| `POST /opportunities/:id/report` | Signed in | `{ reason, details? }`. One open report per person: `409 ALREADY_REPORTED` |
+
+For a confidential listing, `organizationId` and `ownerUserId` are both `null`, except on the detail page for the owner, an admin, or a buyer who was given access. The detail page's `viewerState.isOwner` says whether the viewer owns the listing.
+
+### 13.2 Admin
+
+| Request | Notes |
+| :--- | :--- |
+| `GET /admin/opportunities?status=`, `GET /admin/events?status=` | At most 100. Oldest first for `pending_review` |
+| `POST /admin/opportunities/:id/decision`, `POST /admin/events/:id/decision` | `{ decision: "approve" \| "reject" \| "request_changes", reason }`. A reason of 10 to 1000 characters is needed unless approving. Each decision is written to the audit log. `409 CHANGED_MEANWHILE` when the owner edited the record at the same moment |
+| `GET /admin/reports?status=open`, `POST /admin/reports/:id/resolve` | Resolve takes `{ note }` |
+| `GET /admin/overview` | Adds `pendingOpportunities`, `pendingEvents` and `openReports` |
+
+### 13.3 Accounts
+
+| Request | Body | Notes |
+| :--- | :--- | :--- |
+| `POST /auth/verify-email` | `{ token }` | Works once, for 24 hours |
+| `POST /auth/resend-verification` | none | Signed in. One email per minute. `409 ALREADY_VERIFIED` |
+| `POST /auth/forgot-password` | `{ email }` | Same reply whether or not the account exists |
+| `POST /auth/reset-password` | `{ token, password }` | Works once, for 1 hour. Signs out all older sessions |
+
+A bad token always returns `400 INVALID_OR_EXPIRED_TOKEN`. With `EMAIL_MODE=off`, requests that need an email return `503 EMAIL_DISABLED`. Otherwise, creating a listing, event, enquiry or event registration needs a verified email: `403 EMAIL_NOT_VERIFIED`.
+
+### 13.4 Enquiries and events
+
+| Request | Access | Notes |
+| :--- | :--- | :--- |
+| `POST /connections` | Verified email | `opportunityId` is required and the listing must be published. The request goes to its owner, so `recipientId` is optional |
+| `PATCH /connections/:id/status` | Recipient | `new`, `contacted`, `in_discussion`, `converted`, `closed`. Separate from accepting the request |
+| `GET /connections` | Signed in | Adds `enquiryStatus` and `enquiryStatusHistory`. Shows email addresses only once accepted |
+| `POST /events` | Organiser roles, verified email | Saved as `pending_review`. Accepts `virtualJoinUrl` |
+| `PATCH /events/:id` | Organiser | Any subset of the create fields. Returns to `pending_review` |
+| `GET /events/mine` | Signed in | Every status, with `moderationReason` |
+
+`virtualJoinUrl` is returned only to the organiser, admins and people who registered.
+
+### 13.5 Organisation logos
+
+| Request | Access | Notes |
+| :--- | :--- | :--- |
+| `GET /organizations/logo-upload` | Signed in | `{ enabled }`. `false` until the three `CLOUDINARY_` settings are filled in |
+| `POST /organizations/:id/logo-upload` | Owner, verified email | Returns `{ uploadUrl, fields }`, signed for this organisation only. `503 LOGO_UPLOAD_DISABLED` when off |
+| `PUT /organizations/:id/logo` | Owner, verified email | `{ version, signature }` from Cloudinary's reply. The API checks the signature and builds `logoUrl` itself |
+| `DELETE /organizations/:id/logo` | Owner | Clears `logoUrl`. The image file stays in Cloudinary |
+
+The browser sends the image straight to Cloudinary, so the API secret never leaves the server. The web app accepts PNG, JPG and WebP up to 2 MB. Cloudinary enforces the file types, but the size limit is checked only in the browser. A new logo is not reviewed by an admin before it shows. Public listings include `organizationId.logoUrl`, except confidential ones.
+
+### 13.6 Rate limits
+
+| Route | Limit |
+| :--- | :--- |
+| Login | 10 failed attempts per 15 minutes per IP, and 20 per email |
+| Register | 10 per hour per IP |
+| Forgot password, resend verification | 5 per hour per IP, counted together |
+| Contact form | 5 per hour per IP |
+| New enquiries, logo uploads | 20 per hour per user, counted separately |
+| Everything else, except `/health` | 3000 per 15 minutes per IP |

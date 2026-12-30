@@ -11,7 +11,7 @@ export function BrandLogo({ variant = 'light', className = '' }: BrandLogoProps)
   return (
     <Link
       href="/"
-      className={`group inline-flex items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-500 focus-visible:ring-offset-2 ${className}`}
+      className={`group inline-flex min-h-[40px] items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-500 focus-visible:ring-offset-2 ${className}`}
       aria-label="FranchiseDunia Home"
     >
       {/* Sculpted Open 3D Cobalt-Blue "F" Emblem (matches reference header mark) */}

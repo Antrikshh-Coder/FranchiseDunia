@@ -3,7 +3,7 @@ import Image from 'next/image';
 export function GlobeFallback() {
   return (
     <div
-      className="relative mx-auto flex h-[340px] w-full max-w-[460px] items-center justify-center sm:h-[420px] lg:h-[465px]"
+      className="relative mx-auto flex h-[340px] w-full max-w-[460px] items-center justify-center overflow-hidden sm:h-[420px] lg:h-[465px]"
       aria-label="Global Opportunity Network Visualization"
     >
       {/* Multi-layer luminous atmosphere */}
@@ -11,11 +11,11 @@ export function GlobeFallback() {
 
       {/* Sweeping white-cyan orbital rings */}
       <div
-        className="pointer-events-none absolute h-[230px] w-[370px] rounded-full border-2 border-[#E0F2FE]/80 shadow-[0_0_24px_rgba(125,211,252,0.6)] sm:h-[270px] sm:w-[440px]"
+        className="pointer-events-none absolute h-[230px] w-[370px] max-w-full rounded-full border-2 border-[#E0F2FE]/80 shadow-[0_0_24px_rgba(125,211,252,0.6)] sm:h-[270px] sm:w-[440px]"
         style={{ transform: 'rotateX(73deg) rotateZ(-8deg)' }}
       />
       <div
-        className="pointer-events-none absolute h-[210px] w-[340px] rounded-full border border-[#7DD3FC]/65 sm:h-[250px] sm:w-[400px]"
+        className="pointer-events-none absolute h-[210px] w-[340px] max-w-full rounded-full border border-[#7DD3FC]/65 sm:h-[250px] sm:w-[400px]"
         style={{ transform: 'rotateX(70deg) rotateZ(16deg)' }}
       />
 

@@ -20,7 +20,7 @@ const FLOATING_CARDS: FloatingCardConfig[] = [
     subtitle: 'Discover proven brands',
     imageSrc: '/images/card-franchise.jpg',
     href: '/explore?category=franchise',
-    positionClass: 'md:-left-6 md:top-6 lg:-left-10 lg:top-8 xl:-left-12 xl:top-9',
+    positionClass: 'md:-left-6 md:top-6 lg:-left-4 lg:top-4 xl:-left-6 xl:top-4',
     tiltStyle: 'perspective(900px) rotateY(9deg) rotateZ(-1.5deg)',
     floatClass: 'animate-float-slow',
   },
@@ -30,7 +30,7 @@ const FLOATING_CARDS: FloatingCardConfig[] = [
     subtitle: 'Build global alliances',
     imageSrc: '/images/card-partnership.jpg',
     href: '/explore?category=strategic_partnership',
-    positionClass: 'md:-right-4 md:top-8 lg:-right-6 lg:top-10 xl:-right-8 xl:top-11',
+    positionClass: 'md:-right-4 md:top-8 lg:-right-2 lg:top-10 xl:-right-8 xl:top-11',
     tiltStyle: 'perspective(900px) rotateY(-9deg) rotateZ(1.5deg)',
     floatClass: 'animate-float-delayed',
   },
@@ -40,7 +40,7 @@ const FLOATING_CARDS: FloatingCardConfig[] = [
     subtitle: 'Acquire operating ventures',
     imageSrc: '/images/card-business.jpg',
     href: '/explore?category=business_for_sale',
-    positionClass: 'md:-left-5 md:bottom-18 lg:-left-9 lg:bottom-22 xl:-left-11 xl:bottom-24',
+    positionClass: 'md:-left-5 md:bottom-[72px] lg:-left-4 lg:bottom-[88px] xl:-left-6 xl:bottom-24',
     tiltStyle: 'perspective(900px) rotateY(9deg) rotateZ(1.5deg)',
     floatClass: 'animate-float-delayed',
   },
@@ -50,7 +50,7 @@ const FLOATING_CARDS: FloatingCardConfig[] = [
     subtitle: 'Connect at summits & expos',
     imageSrc: '/images/card-events.jpg',
     href: '/events',
-    positionClass: 'md:-right-4 md:bottom-16 lg:-right-6 lg:bottom-20 xl:-right-8 xl:bottom-22',
+    positionClass: 'md:-right-4 md:bottom-16 lg:-right-2 lg:bottom-20 xl:-right-8 xl:bottom-[88px]',
     tiltStyle: 'perspective(900px) rotateY(-9deg) rotateZ(-1.5deg)',
     floatClass: 'animate-float-slow',
   },
@@ -69,13 +69,13 @@ export function FloatingOpportunityCards() {
           >
             <Link
               href={card.href}
-              className={`group flex min-h-[82px] w-[240px] items-center gap-3 rounded-2xl border border-white/55 px-3 py-2.5 shadow-[0_20px_48px_rgba(6,20,52,0.45),inset_0_1px_1px_rgba(255,255,255,0.55)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:scale-[1.03] hover:border-cyan-200 hover:shadow-[0_24px_54px_rgba(56,189,248,0.48)] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 xl:w-[262px] ${card.floatClass}`}
+              className={`group flex min-h-[82px] w-[240px] items-center lg:w-[208px] gap-3 rounded-2xl border border-white/55 px-3 py-2.5 shadow-[0_20px_48px_rgba(6,20,52,0.45),inset_0_1px_1px_rgba(255,255,255,0.55)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:scale-[1.03] hover:border-cyan-200 hover:shadow-[0_24px_54px_rgba(56,189,248,0.48)] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 xl:w-[262px] ${card.floatClass}`}
               style={{
                 background:
                   'linear-gradient(135deg, rgba(40, 88, 160, 0.58) 0%, rgba(16, 44, 96, 0.78) 100%)',
               }}
             >
-              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/45 shadow-sm">
+              <div className="relative h-14 w-14 shrink-0 lg:h-11 lg:w-11 xl:h-14 xl:w-14 overflow-hidden rounded-xl border border-white/45 shadow-sm">
                 <Image
                   src={card.imageSrc}
                   alt={card.title.replace('\n', ' ')}
@@ -86,10 +86,10 @@ export function FloatingOpportunityCards() {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="whitespace-pre-line font-display text-[14px] font-bold leading-tight text-white">
+                <p className="whitespace-pre-line font-display text-[14px] font-bold leading-tight text-white lg:text-[13px] xl:text-[14px]">
                   {card.title}
                 </p>
-                <p className="mt-1 text-[11px] font-medium text-sky-100/90">{card.subtitle}</p>
+                <p className="mt-1 text-xs font-medium text-sky-100/90 lg:hidden xl:block">{card.subtitle}</p>
               </div>
 
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#0B1F44] shadow-sm transition-transform group-hover:translate-x-0.5">

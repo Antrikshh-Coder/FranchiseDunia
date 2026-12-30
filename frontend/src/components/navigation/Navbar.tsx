@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 
@@ -37,6 +37,8 @@ const NETWORK_LINKS = [
   { label: 'Business Events', href: '/events', icon: Calendar },
 ];
 
+type Dropdown = 'opportunities' | 'network';
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -44,7 +46,28 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
-  const [openDropdown, setOpenDropdown] = useState<'opportunities' | 'network' | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<Dropdown | null>(null);
+  const openedByHover = useRef(false);
+
+  // A mouse opens the menu by pointing at it, so the click that follows must not close it again.
+  const dropdownArea = (name: Dropdown) => ({
+    onPointerEnter: (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      openedByHover.current = true;
+      setOpenDropdown(name);
+    },
+    onPointerLeave: (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') setOpenDropdown(null);
+    },
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenDropdown(null);
+    },
+  });
+  const handleDropdownClick = (name: Dropdown) => {
+    const keepOpen = openedByHover.current;
+    openedByHover.current = false;
+    setOpenDropdown((prev) => (prev === name && !keepOpen ? null : name));
+  };
 
   const handleQuickSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -68,7 +91,7 @@ export function Navbar() {
         {/* Center Glass Navigation Pill (Desktop) */}
         <nav
           aria-label="Primary Navigation"
-          className="glass-nav hidden items-center gap-1 rounded-full px-2 py-1.5 shadow-[0_8px_28px_rgba(11,31,68,0.1)] lg:flex"
+          className="glass-nav hidden items-center gap-1 rounded-full px-2 py-1.5 shadow-[0_8px_28px_rgba(11,31,68,0.1)] xl:flex"
         >
           <Link
             href="/"
@@ -85,14 +108,11 @@ export function Navbar() {
           {/* Opportunities Dropdown */}
           <div
             className="relative"
-            onMouseEnter={() => setOpenDropdown('opportunities')}
-            onMouseLeave={() => setOpenDropdown(null)}
+            {...dropdownArea('opportunities')}
           >
             <button
               type="button"
-              onClick={() =>
-                setOpenDropdown((prev) => (prev === 'opportunities' ? null : 'opportunities'))
-              }
+              onClick={() => handleDropdownClick('opportunities')}
               aria-expanded={openDropdown === 'opportunities'}
               className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
                 pathname.startsWith('/explore')
@@ -139,12 +159,11 @@ export function Navbar() {
           {/* Network Dropdown */}
           <div
             className="relative"
-            onMouseEnter={() => setOpenDropdown('network')}
-            onMouseLeave={() => setOpenDropdown(null)}
+            {...dropdownArea('network')}
           >
             <button
               type="button"
-              onClick={() => setOpenDropdown((prev) => (prev === 'network' ? null : 'network'))}
+              onClick={() => handleDropdownClick('network')}
               aria-expanded={openDropdown === 'network'}
               className="inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-white/70 hover:text-navy-900"
             >
@@ -273,7 +292,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="glass-nav flex h-10 w-10 items-center justify-center rounded-full text-navy-900 lg:hidden"
+            className="glass-nav flex h-10 w-10 items-center justify-center rounded-full text-navy-900 xl:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -285,14 +304,14 @@ export function Navbar() {
         <div className="mx-auto mt-2 max-w-3xl rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-glass backdrop-blur-xl">
           <form onSubmit={handleQuickSearch} className="grid gap-2 sm:grid-cols-12 sm:items-center">
             <div className="relative flex items-center sm:col-span-6">
-              <Search className="ml-2 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              <Search className="ml-2 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
               <input
                 type="search"
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
                 placeholder="Search keyword, franchise brand, sector..."
                 aria-label="Search opportunities"
-                className="w-full bg-transparent px-2.5 py-2 text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none"
+                className="w-full bg-transparent px-2.5 py-2 text-sm text-navy-900 placeholder:text-slate-500 focus:outline-none"
                 autoFocus
               />
             </div>
@@ -315,7 +334,7 @@ export function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="mx-auto mt-3 max-w-7xl rounded-2xl border border-white/90 bg-white/95 p-4 shadow-glass backdrop-blur-xl lg:hidden">
+        <div className="mx-auto mt-3 max-w-7xl rounded-2xl border border-white/90 bg-white/95 p-4 shadow-glass backdrop-blur-xl xl:hidden">
           <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
             <Link
               href="/"

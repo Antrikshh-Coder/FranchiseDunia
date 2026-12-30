@@ -62,11 +62,11 @@ export function CategoryAndStatsStrip() {
     <div className="relative z-20 mt-2 sm:mt-3 lg:mt-1">
       {/* Unified Frosted Silver-Ice Horizontal Category Dock */}
       <div className="relative mx-auto max-w-[1340px] px-4 sm:px-6 lg:px-8">
-        <div className="pointer-events-none absolute -top-[18px] left-1/2 z-30 -translate-x-1/2">
+        <div className="pointer-events-none absolute -top-5 left-1/2 z-30 -translate-x-1/2">
           <a
             href="#project-intro"
             aria-label="Scroll to platform details"
-            className="animate-cue-bob pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-white/60 bg-[#2C528C]/65 text-white shadow-[0_6px_18px_rgba(7,21,48,0.45)] backdrop-blur-md transition hover:scale-110 hover:bg-[#1D7AFC]"
+            className="animate-cue-bob pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/60 bg-[#2C528C]/65 text-white shadow-[0_6px_18px_rgba(7,21,48,0.45)] backdrop-blur-md transition hover:scale-110 hover:bg-[#1D7AFC]"
           >
             <ChevronDown className="h-4 w-4" aria-hidden="true" />
           </a>
@@ -95,7 +95,7 @@ export function CategoryAndStatsStrip() {
                   <span className="mt-2.5 font-display text-[13.5px] font-bold text-[#0B1F44] transition-colors group-hover:text-[#1450C8]">
                     {category.title}
                   </span>
-                  <span className="mt-0.5 text-[11px] font-medium text-slate-600">
+                  <span className="mt-0.5 text-xs font-medium text-slate-600">
                     {category.description}
                   </span>
                   <span

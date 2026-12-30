@@ -14,6 +14,7 @@ import {
   formatMinorCurrency,
   formatOpportunityTypeLabel,
 } from '@/lib/formatters';
+import { displayTitle } from '@/lib/listings';
 
 interface ComparedOpportunity {
   _id: string;
@@ -76,14 +77,14 @@ function CompareContent() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Link
           href="/explore"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-royal-600 hover:underline"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-royal-600 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to Explore
         </Link>
 
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ice-100 text-royal-600">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ice-100 text-royal-600">
             <Scale className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -122,7 +123,7 @@ function CompareContent() {
                   </th>
                   {items.map((item) => (
                     <th key={item._id} className="p-4 font-display text-sm font-bold">
-                      {item.title}
+                      {displayTitle(item.title)}
                     </th>
                   ))}
                 </tr>
@@ -208,7 +209,7 @@ function CompareContent() {
                     <td key={item._id} className="p-4">
                       <Link
                         href={`/opportunities/${encodeURIComponent(item.slug)}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 hover:bg-royal-600 hover:text-white"
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-ice-100 px-3.5 py-1.5 text-xs font-semibold text-royal-600 hover:bg-royal-600 hover:text-white"
                       >
                         Open Listing
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

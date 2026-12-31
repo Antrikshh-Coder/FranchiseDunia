@@ -21,26 +21,23 @@ export async function handleSubmitVerification(req: Request, res: Response): Pro
   }
   const body = req.body as z.infer<typeof submitVerificationSchema>;
 
+  let target;
   if (body.targetType === 'organization') {
-    const org = await OrganizationModel.findOne({
+    target = await OrganizationModel.findOne({
       _id: body.targetId,
       ownerUserId: req.authUser.id,
     });
-    if (!org) {
+    if (!target) {
       throw new AppError(403, 'NOT_OWNER', 'Organization not found or not owned by you.');
     }
-    org.verificationStatus = 'pending';
-    await org.save();
   } else {
-    const opp = await OpportunityModel.findOne({
+    target = await OpportunityModel.findOne({
       _id: body.targetId,
       ownerUserId: req.authUser.id,
     });
-    if (!opp) {
+    if (!target) {
       throw new AppError(403, 'NOT_OWNER', 'Opportunity not found or not owned by you.');
     }
-    opp.verificationStatus = 'pending';
-    await opp.save();
   }
 
   const existingPending = await VerificationRequestModel.findOne({
@@ -55,6 +52,9 @@ export async function handleSubmitVerification(req: Request, res: Response): Pro
       'A verification request is already pending for this entity.'
     );
   }
+
+  target.verificationStatus = 'pending';
+  await target.save();
 
   const requestRecord = await VerificationRequestModel.create({
     targetType: body.targetType,

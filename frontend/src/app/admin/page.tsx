@@ -535,24 +535,28 @@ export default function AdminPage() {
                               />
                             </div>
                             <div className="flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                disabled={busyId === item._id}
-                                onClick={() => void submitDecision(item._id, 'verified')}
-                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                Approve
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyId === item._id}
-                                onClick={() => void submitDecision(item._id, 'rejected')}
-                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                              >
-                                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                                Reject
-                              </button>
+                              {item.status !== 'verified' && (
+                                <button
+                                  type="button"
+                                  disabled={busyId === item._id}
+                                  onClick={() => void submitDecision(item._id, 'verified')}
+                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Approve
+                                </button>
+                              )}
+                              {(item.status === 'pending' || item.status === 'resubmission_required') && (
+                                <button
+                                  type="button"
+                                  disabled={busyId === item._id}
+                                  onClick={() => void submitDecision(item._id, 'rejected')}
+                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                                >
+                                  <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Reject
+                                </button>
+                              )}
                               {item.status === 'verified' && (
                                 <button
                                   type="button"

@@ -24,8 +24,9 @@ import { Navbar } from '@/components/navigation/Navbar';
 import { CompanyLogo } from '@/components/ui/CompanyLogo';
 import { DemoBadge } from '@/components/ui/DemoBadge';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 import { DEMO_COUNTRIES, DEMO_OPPORTUNITIES } from '@/data/demoMarketplace';
-import { apiFetch } from '@/lib/api';
+import { ApiClientError, apiFetch } from '@/lib/api';
 import { formatFinancialRange, formatOpportunityTypeLabel } from '@/lib/formatters';
 import { displayTitle, getCategoryTheme, isDemoRecord } from '@/lib/listings';
 
@@ -139,6 +140,7 @@ function ExploreContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, token } = useAuth();
+  const toast = useToast();
 
   // Single source of truth: URL search params.
   const urlQuery = searchParams.get('q') ?? '';
@@ -444,6 +446,10 @@ function ExploreContent() {
   }, [user, token]);
 
   const toggleCompare = (id: string) => {
+    if (!compareIds.includes(id) && compareIds.length >= 4) {
+      toast.info('You can compare up to 4 listings. Remove one to add another.');
+      return;
+    }
     setCompareIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 4 ? [...prev, id] : prev
     );
@@ -451,7 +457,7 @@ function ExploreContent() {
 
   const toggleSave = async (id: string) => {
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent('/explore')}`);
+      router.push(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       return;
     }
     const alreadySaved = savedIds.has(id);
@@ -471,8 +477,10 @@ function ExploreContent() {
         });
         setSavedIds((prev) => new Set(prev).add(id));
       }
-    } catch {
-      // Ignore transient error
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Could not save this. Please try again.'
+      );
     }
   };
 

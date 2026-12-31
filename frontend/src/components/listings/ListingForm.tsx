@@ -455,7 +455,9 @@ export function ListingForm({ mode, initialData }: ListingFormProps) {
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
           {mode === 'edit'
-            ? 'Your updates were saved. You can review the listing status in your dashboard.'
+            ? isLive
+                ? 'Your changes are live on the marketplace.'
+                : 'Our team will review your changes. The listing is hidden from the marketplace until they are approved.'
             : isLive
               ? 'Your listing is live on the marketplace. You can submit verification documents from your dashboard.'
               : 'Our team will review your listing before it appears on the marketplace.'}

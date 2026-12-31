@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Bookmark,
   Calendar,
   CalendarPlus,
   CheckCircle2,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
 import { DemoBadge } from '@/components/ui/DemoBadge';
@@ -64,8 +65,12 @@ export default function EventsPage() {
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [linkedSlug, setLinkedSlug] = useState<string | null>(null);
   const [passCodes, setPassCodes] = useState<Record<string, string>>({});
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [registering, setRegistering] = useState(false);
+  const latestRequest = useRef(0);
 
   const fetchEvents = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -74,9 +79,12 @@ export default function EventsPage() {
       if (format !== 'all') params.set('format', format);
 
       const res = await apiFetch<{ items: LiveEvent[] }>(`/events?${params.toString()}`);
+      // A slow reply to an older search must not replace newer results.
+      if (requestId !== latestRequest.current) return;
       setEvents(res.data.items);
       setUsingFallback(false);
     } catch {
+      if (requestId !== latestRequest.current) return;
       const fallback = DEMO_EVENTS.map((e) => ({
         _id: e.id,
         slug: e.slug,
@@ -100,13 +108,45 @@ export default function EventsPage() {
       setEvents(fallback);
       setUsingFallback(true);
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   }, [query, city, format]);
 
+  // Wait until the visitor stops typing. The first load starts at once.
+  const firstLoad = useRef(true);
   useEffect(() => {
-    void fetchEvents();
+    const timer = window.setTimeout(() => void fetchEvents(), firstLoad.current ? 0 : 300);
+    firstLoad.current = false;
+    return () => window.clearTimeout(timer);
   }, [fetchEvents]);
+
+  useEffect(() => {
+    if (!user) {
+      setSavedIds(new Set());
+      return;
+    }
+    apiFetch<{ events: Array<{ _id: string }> }>('/saved', { token })
+      .then((res) => setSavedIds(new Set(res.data.events.map((evt) => evt._id))))
+      .catch(() => {});
+  }, [user, token]);
+
+  // Show the pass on events this member has already joined.
+  useEffect(() => {
+    if (!user) {
+      setPassCodes({});
+      return;
+    }
+    apiFetch<{
+      registrations: Array<{ passCode: string; eventId?: { _id: string } | null }>;
+    }>('/events/registrations/mine', { token })
+      .then((res) => {
+        const mine = res.data.registrations.flatMap((reg) =>
+          reg.eventId ? [[reg.eventId._id, reg.passCode]] : []
+        );
+        setPassCodes((prev) => ({ ...prev, ...Object.fromEntries(mine) }));
+      })
+      .catch(() => {});
+  }, [user, token]);
 
   // Homepage cards, calendar files and WhatsApp messages link to /events?event=<slug>
   useEffect(() => {
@@ -119,19 +159,53 @@ export default function EventsPage() {
     }
   }, [linkedSlug, loading]);
 
+  const openLogin = (evt: LiveEvent) =>
+    router.push(`/login?redirect=${encodeURIComponent(`/events?event=${evt.slug}`)}`);
+
+  const toggleSave = async (evt: LiveEvent) => {
+    if (!user) {
+      openLogin(evt);
+      return;
+    }
+    const isSaved = savedIds.has(evt._id);
+    try {
+      if (isSaved) {
+        await apiFetch(`/saved/event/${evt._id}`, { method: 'DELETE', token });
+      } else {
+        await apiFetch('/saved', {
+          method: 'POST',
+          token,
+          body: JSON.stringify({ targetType: 'event', targetId: evt._id }),
+        });
+      }
+      setSavedIds((prev) => {
+        const next = new Set(prev);
+        if (isSaved) next.delete(evt._id);
+        else next.add(evt._id);
+        return next;
+      });
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Could not save this. Please try again.'
+      );
+    }
+  };
+
   const handleOpenRsvp = (evt: LiveEvent) => {
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent('/events')}`);
+      openLogin(evt);
       return;
     }
     setRsvpError(null);
+    setNotes('');
     setRsvpEvent(evt);
   };
 
   const handleConfirmRsvp = async (e: FormEvent) => {
     e.preventDefault();
-    if (!rsvpEvent) return;
+    if (!rsvpEvent || registering) return;
     setRsvpError(null);
+    setRegistering(true);
     try {
       const res = await apiFetch<{ registration: { passCode: string } }>(
         `/events/${rsvpEvent._id}/register`,
@@ -152,8 +226,10 @@ export default function EventsPage() {
       if (err instanceof ApiClientError) {
         setRsvpError(err.message);
       } else {
-        setRsvpError('Registration failed.');
+        setRsvpError('Registration failed. Check your connection and try again.');
       }
+    } finally {
+      setRegistering(false);
     }
   };
 
@@ -362,6 +438,19 @@ export default function EventsPage() {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
+                            onClick={() => void toggleSave(evt)}
+                            aria-pressed={savedIds.has(evt._id)}
+                            aria-label={`Save ${displayTitle(evt.title)}`}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
+                          >
+                            <Bookmark
+                              className={`h-3.5 w-3.5 ${savedIds.has(evt._id) ? 'fill-current text-royal-600' : ''}`}
+                              aria-hidden="true"
+                            />
+                            {savedIds.has(evt._id) ? 'Saved' : 'Save'}
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => downloadIcs({ ...evt, title: displayTitle(evt.title) })}
                             aria-label={`Add ${displayTitle(evt.title)} to calendar`}
                             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-navy-900 hover:border-electric-400"
@@ -392,6 +481,7 @@ export default function EventsPage() {
         title="Confirm Free RSVP"
         description={rsvpEvent ? displayTitle(rsvpEvent.title) : undefined}
         maxWidthClassName="max-w-md"
+        busy={registering}
       >
         {rsvpError && (
           <div role="alert" className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -430,16 +520,18 @@ export default function EventsPage() {
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
+              disabled={registering}
               onClick={() => setRsvpEvent(null)}
-              className="min-h-[40px] rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-navy-900"
+              className="min-h-[40px] rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-navy-900 disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-[40px] rounded-full bg-royal-600 px-5 py-2 text-xs font-semibold text-white hover:bg-navy-900"
+              disabled={registering}
+              className="min-h-[40px] rounded-full bg-royal-600 px-5 py-2 text-xs font-semibold text-white hover:bg-navy-900 disabled:opacity-50"
             >
-              Confirm RSVP
+              {registering ? 'Registering...' : 'Confirm RSVP'}
             </button>
           </div>
         </form>

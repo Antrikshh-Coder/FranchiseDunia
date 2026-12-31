@@ -40,6 +40,7 @@ import { FilterPills } from '@/components/ui/FilterPills';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { useSignOut } from '@/lib/useSignOut';
 import { ApiClientError, apiFetch } from '@/lib/api';
 import { downloadIcs } from '@/lib/calendar';
 import { isFeatureEnabled } from '@/lib/features';
@@ -272,7 +273,8 @@ const canSetEnquiryStatus = isFeatureEnabled('enquiryStatus');
 const canVerifyEmail = isFeatureEnabled('emailVerification');
 
 export default function DashboardPage() {
-  const { user, organizations, token, loading: authLoading, logout } = useAuth();
+  const { user, organizations, token, loading: authLoading } = useAuth();
+  const signOut = useSignOut();
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [loadingData, setLoadingData] = useState(false);
@@ -435,6 +437,24 @@ export default function DashboardPage() {
       void loadMessages(selectedConversationId);
     }
   }, [selectedConversationId, activeTab, loadMessages]);
+
+  // Bring in new replies while a conversation is open, without showing the loading state.
+  useEffect(() => {
+    if (!selectedConversationId || activeTab !== 'messages') return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      apiFetch<{ messages: MessageItem[] }>(`/conversations/${selectedConversationId}/messages`, {
+        token,
+      })
+        .then((res) => {
+          if (latestConversation.current !== selectedConversationId) return;
+          // Never drop a message that was sent while this request was on its way.
+          setMessages((prev) => (res.data.messages.length > prev.length ? res.data.messages : prev));
+        })
+        .catch(() => {});
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [selectedConversationId, activeTab, token]);
 
   const handleListingStatusChange = async (
     item: OpportunityItem,
@@ -714,7 +734,7 @@ export default function DashboardPage() {
                 )}
                 <button
                   type="button"
-                  onClick={() => void logout()}
+                  onClick={() => void signOut()}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 border border-white/20 text-white text-sm font-medium hover:bg-white/20 transition"
                 >
                   <LogOut className="w-4 h-4" />
@@ -1653,6 +1673,7 @@ export default function DashboardPage() {
                               const nextType = e.target.value as 'organization' | 'opportunity';
                               setVerifTargetType(nextType);
                               setVerifTargetId('');
+                              setVerifLegalName('');
                             }}
                             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                           >
@@ -1664,7 +1685,12 @@ export default function DashboardPage() {
                           <span className="text-xs font-semibold text-slate-600 uppercase">Select Record</span>
                           <select
                             value={verifTargetId}
-                            onChange={(e) => setVerifTargetId(e.target.value)}
+                            onChange={(e) => {
+                              const id = e.target.value;
+                              setVerifTargetId(id);
+                              // Each record has its own legal name, so never keep the previous one.
+                              setVerifLegalName(organizations.find((org) => org._id === id)?.name ?? '');
+                            }}
                             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                             required
                           >

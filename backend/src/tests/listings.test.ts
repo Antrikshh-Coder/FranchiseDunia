@@ -309,6 +309,40 @@ describe('Limits and verification badge', () => {
     assert.equal(await review('verified'), 'verified');
     assert.equal(await review('rejected'), 'unverified');
   });
+
+  it('gives each verification decision once, and a refused request changes nothing', async () => {
+    const seller = await app.createUser('verify-once');
+    const { organizationId } = (await app.request('POST', '/opportunities', LISTING, seller)).body.data
+      .opportunity;
+    const request = {
+      targetId: organizationId,
+      legalEntityName: 'Test Company Ltd',
+      registrationNumber: 'REG-123',
+      jurisdictionCountry: 'India',
+      officialWebsite: 'https://example.com',
+    };
+    const send = () => app.request('POST', '/verifications', request, seller);
+    const orgStatus = async () =>
+      (await app.request('GET', '/auth/me', undefined, seller)).body.data.organizations[0].verificationStatus;
+    const id = (await send()).body.data.verificationRequest._id;
+    const decide = async (decision: string) =>
+      (await app.request('POST', `/admin/verifications/${id}/decision`, { decision, rejectionReason: 'Checked' }, admin))
+        .status;
+    const logs = async () =>
+      (await app.request('GET', '/admin/audit-logs', undefined, admin)).body.data.items.filter(
+        (item: { targetId: string }) => item.targetId === organizationId
+      ).length;
+
+    assert.equal((await send()).status, 409);
+    assert.equal(await decide('revoked'), 409);
+    assert.equal(await decide('verified'), 200);
+    assert.equal(await decide('verified'), 409);
+    assert.equal(await decide('rejected'), 409);
+    assert.equal(await logs(), 1);
+    assert.equal(await orgStatus(), 'verified');
+    assert.equal(await decide('revoked'), 200);
+    assert.equal(await orgStatus(), 'revoked');
+  });
 });
 
 describe('Sorting and reports', () => {

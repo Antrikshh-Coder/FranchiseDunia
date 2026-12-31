@@ -23,6 +23,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
+import { useSignOut } from '@/lib/useSignOut';
 
 const OPPORTUNITY_LINKS = [
   { label: 'All Opportunities', href: '/explore', icon: Globe },
@@ -42,7 +43,8 @@ type Dropdown = 'opportunities' | 'network';
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const signOut = useSignOut();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
@@ -82,7 +84,9 @@ export function Navbar() {
   return (
     <header
       className={`${
-        isHomeHero ? 'absolute inset-x-0 top-0' : 'sticky top-0'
+        isHomeHero
+          ? 'absolute inset-x-0 top-0'
+          : 'sticky top-0 border-b border-slate-200/70 bg-ice-50/95 pb-3 backdrop-blur-md'
       } z-50 w-full px-4 pt-4 sm:px-6 lg:px-8`}
     >
       <div className="mx-auto flex max-w-[1340px] items-center justify-between gap-4">
@@ -250,9 +254,7 @@ export function Navbar() {
               </Link>
               <button
                 type="button"
-                onClick={() => {
-                  void logout().then(() => router.push('/'));
-                }}
+                onClick={() => void signOut()}
                 aria-label="Logout"
                 className={`flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition ${
                   isHomeHero
@@ -371,6 +373,15 @@ export function Navbar() {
             >
               Pricing
             </Link>
+            {user?.roles.includes('admin') && (
+              <Link
+                href="/admin"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-ice-100"
+              >
+                Admin
+              </Link>
+            )}
             <div className="mt-3 flex gap-2 border-t border-slate-200 pt-3">
               {user ? (
                 <>
@@ -385,7 +396,7 @@ export function Navbar() {
                     type="button"
                     onClick={() => {
                       setMobileOpen(false);
-                      void logout().then(() => router.push('/'));
+                      void signOut();
                     }}
                     className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-center text-sm font-semibold text-navy-900"
                   >

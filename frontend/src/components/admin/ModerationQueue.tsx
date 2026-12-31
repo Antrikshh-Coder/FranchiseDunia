@@ -159,6 +159,14 @@ function mapEventRow(item: AdminEventItem): QueueRow {
   };
 }
 
+/** The server refuses these decisions, so do not offer them. */
+function allowedDecisions(status: string): ModerationDecision[] {
+  if (['archived', 'cancelled', 'completed'].includes(status)) return [];
+  if (status === 'published' || status === 'paused') return ['request_changes', 'reject'];
+  if (status === 'rejected') return ['approve', 'request_changes'];
+  return ['approve', 'request_changes', 'reject'];
+}
+
 interface ModerationQueueProps {
   kind: ModerationQueueKind;
   token?: string | null;
@@ -301,6 +309,7 @@ export function ModerationQueue({ kind, token, onDecisionComplete }: ModerationQ
             const expanded = expandedId === row._id;
             const descId = `moderation-desc-${kind}-${row._id}`;
             const isBusy = busyId === row._id;
+            const decisions = allowedDecisions(row.status);
 
             return (
               <article
@@ -338,7 +347,7 @@ export function ModerationQueue({ kind, token, onDecisionComplete }: ModerationQ
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {row.status !== 'published' && (
+                    {decisions.includes('approve') && (
                       <button
                         type="button"
                         disabled={isBusy}
@@ -353,24 +362,28 @@ export function ModerationQueue({ kind, token, onDecisionComplete }: ModerationQ
                         Approve
                       </button>
                     )}
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => setReasonTarget({ row, decision: 'request_changes' })}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
-                    >
-                      <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />
-                      Request changes
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => setReasonTarget({ row, decision: 'reject' })}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                    >
-                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Reject
-                    </button>
+                    {decisions.includes('request_changes') && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setReasonTarget({ row, decision: 'request_changes' })}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                      >
+                        <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />
+                        Request changes
+                      </button>
+                    )}
+                    {decisions.includes('reject') && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setReasonTarget({ row, decision: 'reject' })}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                      >
+                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        Reject
+                      </button>
+                    )}
                   </div>
                 </div>
 

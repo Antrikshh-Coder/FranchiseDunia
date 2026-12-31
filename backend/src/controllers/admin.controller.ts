@@ -76,6 +76,21 @@ export async function handleAdminVerificationDecision(req: Request, res: Respons
     throw new AppError(404, 'NOT_FOUND', 'Verification request not found.');
   }
 
+  // "Reject" answers a request that is waiting; "revoke" takes back a badge that was given.
+  const allowed =
+    decision === 'revoked'
+      ? record.status === 'verified'
+      : decision === 'verified'
+        ? record.status !== 'verified'
+        : ['pending', 'resubmission_required'].includes(record.status);
+  if (!allowed) {
+    throw new AppError(
+      409,
+      'INVALID_STATUS_CHANGE',
+      `This decision is not possible while the request is "${record.status.replace(/_/g, ' ')}".`
+    );
+  }
+
   record.status = decision;
   record.reviewedByAdminId = req.authUser.id as unknown as typeof record.reviewedByAdminId;
   record.reviewNotes = reviewNotes || null;

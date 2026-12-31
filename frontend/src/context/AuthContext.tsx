@@ -108,13 +108,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async (): Promise<void> => {
-    try {
-      await apiFetch('/auth/logout', { method: 'POST' });
-    } finally {
-      setUser(null);
-      setOrganizations([]);
-      setToken(null);
-    }
+    // The login cookie can only be ended by the server, so stay signed in here if this fails.
+    await apiFetch('/auth/logout', { method: 'POST' });
+    setUser(null);
+    setOrganizations([]);
+    setToken(null);
   };
 
   return (

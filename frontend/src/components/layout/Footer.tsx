@@ -1,4 +1,4 @@
-import { Globe, Linkedin, Mail, Share2 } from 'lucide-react';
+import { Globe, Mail, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
@@ -32,15 +32,6 @@ export function Footer() {
               >
                 <Mail className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <a
-                href="https://www.linkedin.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-slate-300 transition hover:border-cyan-300 hover:text-white"
-              >
-                <Linkedin className="h-4 w-4" aria-hidden="true" />
-              </a>
               <Link
                 href="/explore"
                 aria-label="Share Opportunities"

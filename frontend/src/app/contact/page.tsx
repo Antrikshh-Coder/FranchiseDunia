@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRight, Building2, CheckCircle2, Globe, Loader2, Mail, ShieldCheck } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/navigation/Navbar';
 import { useAuth } from '@/context/AuthContext';
@@ -28,6 +28,14 @@ export default function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  // The account loads after the page does. Fill only what the visitor has not typed yet.
+  useEffect(() => {
+    if (!user) return;
+    setFullName((prev) => prev || user.fullName);
+    setEmail((prev) => prev || user.email);
+    setCountry((prev) => prev || user.country || '');
+  }, [user]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

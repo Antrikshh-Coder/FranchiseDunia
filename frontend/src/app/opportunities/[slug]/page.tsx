@@ -99,6 +99,7 @@ export default function OpportunityDetailPage() {
   const [isPreview, setIsPreview] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reported, setReported] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
@@ -119,7 +120,8 @@ export default function OpportunityDetailPage() {
         setViewerState(res.data.viewerState);
         setIsPreview(false);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        setLoadFailed(!(err instanceof ApiClientError && err.status === 404));
         const sample = DEMO_OPPORTUNITIES.find((d) => d.slug === params.slug);
         if (sample) {
           setOpportunity({
@@ -213,6 +215,7 @@ export default function OpportunityDetailPage() {
         }),
       });
       setConnectSuccess(true);
+      setIntroMessage('');
       setViewerState((prev) => ({ ...prev, connectionStatus: 'pending' }));
       setConnectOpen(false);
     } catch (err) {
@@ -247,11 +250,22 @@ export default function OpportunityDetailPage() {
           ) : !opportunity ? (
             <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-12 text-center">
               <h1 className="font-display text-2xl font-bold text-navy-900">
-                Opportunity Not Found
+                {loadFailed ? 'Could not load this listing' : 'Opportunity Not Found'}
               </h1>
               <p className="mt-2 text-sm text-slate-600">
-                This opportunity may no longer be available or is currently unavailable.
+                {loadFailed
+                  ? 'Check your connection and try again.'
+                  : 'This opportunity may no longer be available or is currently unavailable.'}
               </p>
+              {loadFailed && (
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="mt-5 min-h-[40px] rounded-full bg-royal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-navy-900"
+                >
+                  Try again
+                </button>
+              )}
             </div>
           ) : (
             <div className="mt-6 space-y-6">

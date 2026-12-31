@@ -13,7 +13,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['three'],
   images: {
-    unoptimized: false,
+    // Vercel's image resizer (/_next/image) answers 404 when the website and the API share one
+    // project as Services, so pictures are served as they are. Keep files in public/ small.
+    unoptimized: true,
   },
 };
 

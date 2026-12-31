@@ -25,8 +25,8 @@ export interface EarthGlobeCanvasProps {
 const GLOBE_RADIUS = 1.98;
 
 const EARTH_TEXTURE = '/textures/earth-equirectangular.jpg';
-// The same picture resized by Next.js, about a quarter of the download.
-const EARTH_TEXTURE_LITE = `/_next/image?url=${encodeURIComponent(EARTH_TEXTURE)}&w=1080&q=75`;
+// The same picture at 1080 pixels wide, a much smaller download.
+const EARTH_TEXTURE_LITE = '/textures/earth-equirectangular-1080.jpg';
 
 const CAMERA_DISTANCE = 7.2;
 /** Below this width-to-height ratio the camera steps back so the rings are not cut off. */

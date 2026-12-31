@@ -22,7 +22,7 @@ export function GlobeFallback() {
       {/* Illuminated Earth Sphere */}
       <div className="relative h-56 w-56 overflow-hidden rounded-full border-2 border-[#BAE6FD]/85 shadow-[0_0_80px_rgba(56,189,248,0.7)] sm:h-72 sm:w-72 lg:h-[330px] lg:w-[330px]">
         <Image
-          src="/textures/earth-equirectangular.jpg"
+          src="/textures/earth-equirectangular-1080.jpg"
           alt="Global Business Network Earth"
           fill
           className="object-cover brightness-125 contrast-110"

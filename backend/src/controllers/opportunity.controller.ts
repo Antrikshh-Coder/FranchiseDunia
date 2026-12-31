@@ -2,12 +2,12 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
   ConnectionModel,
-  InvestmentJurisdictionModel,
   OpportunityModel,
   OrganizationModel,
   SavedOpportunityModel,
   type IOpportunity,
 } from '../models';
+import { assertInvestmentAllowed } from '../services/investment.service';
 import { AppError } from '../utils/AppError';
 import { sendSuccess } from '../utils/apiResponse';
 import { toPublicListing } from '../utils/confidentialListing';
@@ -123,24 +123,6 @@ const OWNER_STATUS_CHANGES: Record<IOpportunity['status'], Array<IOpportunity['s
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Investment listings stay disabled until an admin has enabled the country. */
-async function assertInvestmentAllowed(country: string): Promise<void> {
-  const jurisdiction = await InvestmentJurisdictionModel.findOne({
-    $or: [
-      { countryCode: country.toUpperCase() },
-      { countryName: new RegExp(`^${escapeRegex(country)}$`, 'i') },
-    ],
-    isPublishingEnabled: true,
-  });
-  if (!jurisdiction) {
-    throw new AppError(
-      403,
-      'JURISDICTION_NOT_ENABLED',
-      `Investment publishing is currently disabled in "${country}" pending documented legal approval.`
-    );
-  }
 }
 
 async function findOwnListing(id: string, userId: string) {
@@ -470,6 +452,9 @@ export async function handleUpdateOpportunityStatus(req: Request, res: Response)
   const { status: nextStatus } = req.body as z.infer<typeof updateOpportunityStatusSchema>;
   const listing = await findOwnListing(String(req.params.id), req.authUser.id);
   const currentStatus = listing.status as IOpportunity['status'];
+  if (nextStatus === 'published' && listing.opportunityType === 'investment') {
+    await assertInvestmentAllowed(listing.country);
+  }
 
   // The status is part of the filter, so an admin decision made at the same moment is not lost.
   const updated = OWNER_STATUS_CHANGES[currentStatus].includes(nextStatus)

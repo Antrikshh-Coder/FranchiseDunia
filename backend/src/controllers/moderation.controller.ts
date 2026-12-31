@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { Model } from 'mongoose';
 import { z } from 'zod';
 import { AdminActivityLogModel, EventModel, OpportunityModel } from '../models';
+import { assertInvestmentAllowed } from '../services/investment.service';
 import { notifyModerationDecision } from '../services/notification.service';
 import { AppError } from '../utils/AppError';
 import { sendSuccess } from '../utils/apiResponse';
@@ -106,6 +107,10 @@ async function decide(target: ModerationTarget, req: Request) {
       'INVALID_STATUS_CHANGE',
       `This decision is not possible while the ${target.kind} is "${record.status}".`
     );
+  }
+
+  if (decision === 'approve' && record.opportunityType === 'investment') {
+    await assertInvestmentAllowed(record.country);
   }
 
   const outcome = OUTCOMES[decision];

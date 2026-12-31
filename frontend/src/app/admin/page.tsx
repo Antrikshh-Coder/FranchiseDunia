@@ -7,10 +7,8 @@ import {
   CheckCircle2,
   ClipboardList,
   Flag,
-  Globe,
   History,
   Loader2,
-  Lock,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -18,6 +16,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { InvestmentCountries } from '@/components/admin/InvestmentCountries';
 import { ModerationQueue } from '@/components/admin/ModerationQueue';
 import { ReportsQueue } from '@/components/admin/ReportsQueue';
 import { Footer } from '@/components/layout/Footer';
@@ -57,16 +56,6 @@ interface AdminVerificationItem {
     fullName: string;
     email: string;
   } | null;
-}
-
-interface JurisdictionItem {
-  _id: string;
-  countryCode: string;
-  countryName: string;
-  isPublishingEnabled: boolean;
-  legalApprovalRef?: string | null;
-  approvedByLegalCounsel?: string | null;
-  requiredDisclaimers: string;
 }
 
 interface AuditLogItem {
@@ -110,13 +99,11 @@ export default function AdminPage() {
   );
   const [overview, setOverview] = useState<OverviewMetrics | null>(null);
   const [verifications, setVerifications] = useState<AdminVerificationItem[]>([]);
-  const [jurisdictions, setJurisdictions] = useState<JurisdictionItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   const [loadingVerif, setLoadingVerif] = useState(false);
   const [verifError, setVerifError] = useState<string | null>(null);
-  const [jurisError, setJurisError] = useState<string | null>(null);
   const [auditError, setAuditError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [noteInputs, setNoteInputs] = useState<Record<string, string>>({});
@@ -142,37 +129,22 @@ export default function AdminPage() {
     }
   }, [isAdmin, token]);
 
-  const loadVerificationAndJurisdictions = useCallback(async () => {
+  const loadVerifications = useCallback(async () => {
     if (!isAdmin) return;
     setLoadingVerif(true);
     setVerifError(null);
-    setJurisError(null);
 
     const verifPath =
       statusFilter === 'all'
         ? '/admin/verifications'
         : `/admin/verifications?status=${encodeURIComponent(statusFilter)}`;
 
-    const [verifResult, jurisResult] = await Promise.allSettled([
-      apiFetch<{ items: AdminVerificationItem[] }>(verifPath, { token }),
-      apiFetch<{ jurisdictions: JurisdictionItem[] }>('/admin/investment-jurisdictions', { token }),
-    ]);
-
-    if (verifResult.status === 'fulfilled') {
-      setVerifications(verifResult.value.data.items);
-    } else {
-      const err = verifResult.reason;
+    try {
+      const res = await apiFetch<{ items: AdminVerificationItem[] }>(verifPath, { token });
+      setVerifications(res.data.items);
+    } catch (err) {
       setVerifError(
         err instanceof ApiClientError ? err.message : 'Unable to load verification queue.'
-      );
-    }
-
-    if (jurisResult.status === 'fulfilled') {
-      setJurisdictions(jurisResult.value.data.jurisdictions);
-    } else {
-      const err = jurisResult.reason;
-      setJurisError(
-        err instanceof ApiClientError ? err.message : 'Unable to load investment jurisdictions.'
       );
     }
 
@@ -187,9 +159,9 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (isAdmin) {
-      void loadVerificationAndJurisdictions();
+      void loadVerifications();
     }
-  }, [isAdmin, loadVerificationAndJurisdictions]);
+  }, [isAdmin, loadVerifications]);
 
   const submitDecision = async (
     id: string,
@@ -226,7 +198,7 @@ export default function AdminPage() {
       toast.success(
         `Verification marked as ${decision.replace(/_/g, ' ')} and logged in audit trail.`
       );
-      await Promise.all([loadVerificationAndJurisdictions(), refreshCountsAndAudit()]);
+      await Promise.all([loadVerifications(), refreshCountsAndAudit()]);
     } catch (err) {
       const msg =
         err instanceof ApiClientError ? err.message : 'Failed to apply verification decision.';
@@ -576,55 +548,7 @@ export default function AdminPage() {
                 )}
               </section>
 
-              <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="mb-1 flex items-center gap-2 text-lg font-bold text-[#0f2650]">
-                  <Globe className="h-5 w-5 text-[#1c59df]" aria-hidden="true" />
-                  Investment Jurisdiction Allowlist
-                </h2>
-                <p className="mb-4 text-sm text-slate-600">
-                  Investment publishing stays disabled by default until legal approval is recorded.
-                </p>
-
-                {jurisError ? (
-                  <div
-                    role="alert"
-                    className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-                  >
-                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{jurisError}</span>
-                  </div>
-                ) : jurisdictions.length === 0 ? (
-                  <p className="text-sm text-slate-600">No jurisdiction rules configured yet.</p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {jurisdictions.map((j) => (
-                      <div
-                        key={j._id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-3.5"
-                      >
-                        <div>
-                          <div className="text-sm font-semibold text-[#0f2650]">
-                            {j.countryName} ({j.countryCode})
-                          </div>
-                          <div className="mt-0.5 line-clamp-1 text-xs text-slate-600">
-                            {j.requiredDisclaimers}
-                          </div>
-                        </div>
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                            j.isPublishingEnabled
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                              : 'border-slate-200 bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          <Lock className="h-3 w-3" aria-hidden="true" />
-                          {j.isPublishingEnabled ? 'Enabled' : 'Disabled (Default)'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+              <InvestmentCountries token={token} onChange={refreshCountsAndAudit} />
             </div>
           )}
 

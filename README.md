@@ -154,8 +154,9 @@ To check that the API is running, open http://localhost:5001/api/v1/health. Add 
 | `CORS_ORIGINS` | `http://localhost:3000` | Web app addresses, comma separated |
 | `AUTO_SEED_DEMO` | `true` in development only | The API refuses to start with `true` in production |
 | `TRUST_PROXY` | `0` | Number of proxies in front of the API. If it is too low, all visitors share one rate limit |
-| `EMAIL_MODE` | `console` in development, else `off` | `off`, `console` or `resend` |
+| `EMAIL_MODE` | `console` in development, else `off` | `off`, `console`, `resend` or `smtp` |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `WEB_APP_URL` | empty | All three are needed for `EMAIL_MODE=resend` |
+| `SMTP_USER`, `SMTP_PASSWORD` | empty | Needed with `WEB_APP_URL` for `EMAIL_MODE=smtp`. With Gmail, use an app password. `SMTP_HOST` defaults to `smtp.gmail.com` |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | empty | Set all three to turn on logo upload. Without them the site works and the logo button is hidden |
 | `RATE_LIMIT_ENABLED` | `true`, except in tests | |
 

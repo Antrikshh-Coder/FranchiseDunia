@@ -18,8 +18,12 @@ const envSchema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
   RATE_LIMIT_ENABLED: z.enum(['true', 'false']).optional(),
   /** Defaults to console in development (emails are printed in the terminal) and off elsewhere. */
-  EMAIL_MODE: z.enum(['off', 'console', 'resend']).optional(),
+  EMAIL_MODE: z.enum(['off', 'console', 'resend', 'smtp']).optional(),
   RESEND_API_KEY: z.string().trim().optional().default(''),
+  /** For EMAIL_MODE=smtp. With Gmail, the password is an app password, not the account password. */
+  SMTP_HOST: z.string().trim().optional().default('smtp.gmail.com'),
+  SMTP_USER: z.string().trim().optional().default(''),
+  SMTP_PASSWORD: z.string().optional().default(''),
   EMAIL_FROM: z.string().trim().optional().default(''),
   WEB_APP_URL: z.string().trim().url().optional().or(z.literal('')).default(''),
   /** Logo upload stays off until all three are set. */
@@ -62,14 +66,20 @@ if (isProduction && autoSeedDemo) {
 
 const emailMode = parsed.data.EMAIL_MODE ?? (isDevelopment ? 'console' : 'off');
 if (isProduction && emailMode === 'console') {
-  throw new Error('EMAIL_MODE=console is for local use only. Use "resend" or "off" in production.');
+  throw new Error('EMAIL_MODE=console is for local use only. Use "resend", "smtp" or "off" in production.');
 }
-if (emailMode === 'resend') {
-  const missing = (['RESEND_API_KEY', 'EMAIL_FROM', 'WEB_APP_URL'] as const).filter(
+const emailNeeds = {
+  off: [],
+  console: [],
+  resend: ['RESEND_API_KEY', 'EMAIL_FROM', 'WEB_APP_URL'],
+  smtp: ['SMTP_USER', 'SMTP_PASSWORD', 'WEB_APP_URL'],
+} as const;
+{
+  const missing = emailNeeds[emailMode].filter(
     (name) => !parsed.data[name]
   );
   if (missing.length > 0) {
-    throw new Error(`EMAIL_MODE=resend also needs: ${missing.join(', ')}.`);
+    throw new Error(`EMAIL_MODE=${emailMode} also needs: ${missing.join(', ')}.`);
   }
 }
 

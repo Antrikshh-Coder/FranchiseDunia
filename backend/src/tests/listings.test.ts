@@ -157,6 +157,40 @@ describe('Listing lifecycle', () => {
     assert.equal(await isPublic(slug), false);
   });
 
+  it('takes investment listings only from a country an admin has opened', async () => {
+    const investment = {
+      ...LISTING,
+      opportunityType: 'investment',
+      country: 'India',
+      details: { regulatoryDisclosureAccepted: true },
+    };
+    const send = () => app.request('POST', '/opportunities', investment, owner);
+    const setCountry = (body: unknown, code = 'IN', user = admin) =>
+      app.request('PUT', `/admin/investment-jurisdictions/${code}`, body, user);
+    const approval = { enabled: true, legalApprovalRef: 'REF-1', approvedByLegalCounsel: 'Test Counsel' };
+
+    assert.equal((await send()).body.error.code, 'JURISDICTION_NOT_ENABLED');
+    assert.equal((await setCountry(approval, 'IN', owner)).status, 403);
+    assert.equal((await setCountry({ enabled: true })).status, 400);
+    assert.equal((await setCountry(approval, 'XX')).status, 404);
+    assert.equal((await setCountry(approval)).status, 200);
+    const list = await app.request('GET', '/admin/investment-jurisdictions', undefined, admin);
+    const open = list.body.data.jurisdictions.filter((c: { isPublishingEnabled: boolean }) => c.isPublishingEnabled);
+    assert.deepEqual(open.map((c: { countryName: string }) => c.countryName), ['India']);
+
+    const sent = await send();
+    assert.equal(sent.status, 201);
+    assert.equal((await setCountry({ enabled: false })).status, 200);
+    const approve = await app.request(
+      'POST',
+      `/admin/opportunities/${sent.body.data.opportunity._id}/decision`,
+      { decision: 'approve' },
+      admin
+    );
+    assert.equal(approve.body.error.code, 'JURISDICTION_NOT_ENABLED');
+    assert.equal((await send()).status, 403);
+  });
+
   it('checks the amounts, organisation and investment rules on the merged listing', async () => {
     const { _id } = await createListing();
     const edit = (body: unknown) => app.request('PATCH', `/opportunities/${_id}`, body, owner);

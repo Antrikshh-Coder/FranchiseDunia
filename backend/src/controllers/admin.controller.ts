@@ -10,6 +10,7 @@ import {
   UserModel,
   VerificationRequestModel,
 } from '../models';
+import { INVESTMENT_COUNTRIES, type InvestmentCountryCode } from '../services/investment.service';
 import { AppError } from '../utils/AppError';
 import { sendSuccess } from '../utils/apiResponse';
 
@@ -130,8 +131,81 @@ export async function handleAdminVerificationDecision(req: Request, res: Respons
 }
 
 export async function handleAdminListJurisdictions(_req: Request, res: Response): Promise<void> {
-  const jurisdictions = await InvestmentJurisdictionModel.find().sort({ countryName: 1 }).lean();
+  const saved = await InvestmentJurisdictionModel.find().lean();
+  // Every country in the list is shown, also before anyone has decided on it.
+  const jurisdictions = Object.entries(INVESTMENT_COUNTRIES).map(([countryCode, countryName]) => ({
+    countryCode,
+    countryName,
+    isPublishingEnabled: false,
+    legalApprovalRef: null,
+    approvedByLegalCounsel: null,
+    ...saved.find((item) => item.countryCode === countryCode),
+  }));
   sendSuccess(res, { jurisdictions });
+}
+
+export const updateJurisdictionSchema = z
+  .object({
+    enabled: z.boolean(),
+    legalApprovalRef: z.string().trim().max(200).optional().default(''),
+    approvedByLegalCounsel: z.string().trim().max(120).optional().default(''),
+  })
+  .refine(
+    (body) => !body.enabled || (body.legalApprovalRef.length >= 3 && body.approvedByLegalCounsel.length >= 3),
+    { message: 'Enter who approved this country and the reference of that approval.' }
+  );
+
+/** Opens or closes a country for investment listings. Opening it records who approved it. */
+export async function handleAdminUpdateJurisdiction(req: Request, res: Response): Promise<void> {
+  if (!req.authUser) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication is required.');
+  }
+  const countryCode = String(req.params.countryCode).toUpperCase();
+  if (!Object.hasOwn(INVESTMENT_COUNTRIES, countryCode)) {
+    throw new AppError(404, 'NOT_FOUND', 'This country is not in the list.');
+  }
+  const countryName = INVESTMENT_COUNTRIES[countryCode as InvestmentCountryCode];
+  const { enabled, legalApprovalRef, approvedByLegalCounsel } = req.body as z.infer<
+    typeof updateJurisdictionSchema
+  >;
+
+  // The person who opens a country cannot be the one who gave the legal approval.
+  if (enabled && approvedByLegalCounsel.toLowerCase() === req.authUser.fullName.trim().toLowerCase()) {
+    throw new AppError(
+      403,
+      'CANNOT_SELF_CERTIFY_LEGAL_APPROVAL',
+      'Enter the legal adviser who approved this country. You cannot approve it yourself.'
+    );
+  }
+
+  const jurisdiction = await InvestmentJurisdictionModel.findOneAndUpdate(
+    { countryCode },
+    {
+      $set: enabled
+        ? {
+            countryName,
+            isPublishingEnabled: true,
+            legalApprovalRef,
+            approvedByLegalCounsel,
+            legalApprovedAt: new Date(),
+            enabledByAdminId: req.authUser.id,
+          }
+        : { countryName, isPublishingEnabled: false },
+    },
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  );
+
+  await AdminActivityLogModel.create({
+    adminUserId: req.authUser.id,
+    action: enabled ? 'INVESTMENT_COUNTRY_ENABLED' : 'INVESTMENT_COUNTRY_DISABLED',
+    targetType: 'jurisdiction',
+    targetId: jurisdiction._id,
+    reason: enabled
+      ? `${countryName}: approved by ${approvedByLegalCounsel}, reference ${legalApprovalRef}`
+      : countryName,
+  });
+
+  sendSuccess(res, { jurisdiction });
 }
 
 export async function handleAdminAuditLogs(_req: Request, res: Response): Promise<void> {

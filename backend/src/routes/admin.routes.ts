@@ -4,7 +4,9 @@ import {
   handleAdminListJurisdictions,
   handleAdminListVerifications,
   handleAdminOverview,
+  handleAdminUpdateJurisdiction,
   handleAdminVerificationDecision,
+  updateJurisdictionSchema,
   verificationDecisionSchema,
 } from '../controllers/admin.controller';
 import {
@@ -38,6 +40,11 @@ router.post(
   asyncHandler(handleAdminVerificationDecision)
 );
 router.get('/investment-jurisdictions', asyncHandler(handleAdminListJurisdictions));
+router.put(
+  '/investment-jurisdictions/:countryCode',
+  validateRequest({ body: updateJurisdictionSchema }),
+  asyncHandler(handleAdminUpdateJurisdiction)
+);
 router.get('/audit-logs', asyncHandler(handleAdminAuditLogs));
 
 router.get(

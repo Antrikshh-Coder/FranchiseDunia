@@ -40,6 +40,7 @@ describe('Production settings', () => {
     assert.match(seeding.output, /AUTO_SEED_DEMO must be false/);
     assert.equal(start({ EMAIL_MODE: 'console' }).started, false);
     assert.match(start({ EMAIL_MODE: 'resend' }).output, /RESEND_API_KEY, EMAIL_FROM, WEB_APP_URL/);
+    assert.match(start({ EMAIL_MODE: 'smtp' }).output, /SMTP_USER, SMTP_PASSWORD, WEB_APP_URL/);
     assert.match(start({ CLOUDINARY_CLOUD_NAME: 'x' }).output, /CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET/);
     assert.equal(start({ TRUST_PROXY: 'true' }).started, false);
     assert.equal(start({}).started, true);

@@ -1,3 +1,4 @@
+import { createTransport as createSmtpTransport } from 'nodemailer';
 import { Resend } from 'resend';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
@@ -51,6 +52,27 @@ function createTransport(): EmailTransport {
         text: renderText(message),
       });
       if (error) throw new Error(`Resend refused the email: ${error.name}`);
+    };
+  }
+  if (env.emailMode === 'smtp') {
+    const smtp = createSmtpTransport({
+      host: env.SMTP_HOST,
+      port: 465,
+      secure: true,
+      // Google shows an app password in groups of four. The spaces are not part of it.
+      auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD.replace(/\s/g, '') },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+    });
+    return async (message) => {
+      await smtp.sendMail({
+        from: env.EMAIL_FROM || { name: 'FranchiseDunia', address: env.SMTP_USER },
+        to: message.to,
+        subject: message.subject,
+        html: renderHtml(message),
+        text: renderText(message),
+      });
     };
   }
   if (env.emailMode === 'console') {
